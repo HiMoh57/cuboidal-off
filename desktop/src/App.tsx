@@ -3,14 +3,6 @@ import { Sparkles, Check } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { trackEvent, Sentry } from './lib/telemetry';
 
-declare global {
-  interface Window {
-    cuboidalAPI?: {
-      send: (channel: string, data?: any) => void;
-      receive: (channel: string, func: (...args: any[]) => void) => void;
-    };
-  }
-}
 
 type DockState = 'idle' | 'dictation' | 'edit' | 'processing' | 'success';
 

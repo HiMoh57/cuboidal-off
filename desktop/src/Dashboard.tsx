@@ -77,6 +77,9 @@ export default function Dashboard() {
   const [hotkeyError, setHotkeyError] = useState<string | null>(null);
   const [hotkeySuccess, setHotkeySuccess] = useState<string | null>(null);
 
+  // Auto-Launch on Startup
+  const [autoLaunch, setAutoLaunch] = useState(false);
+
   const formatHotkeyForDisplay = (hotkey: string) => {
     return hotkey
       .replace(/CommandOrControl|Control/gi, 'Ctrl')
@@ -186,6 +189,28 @@ export default function Dashboard() {
       });
     }
   }, []);
+
+  // Fetch initial Auto-Launch on startup status from Electron
+  useEffect(() => {
+    if (window.cuboidalAPI?.invoke) {
+      window.cuboidalAPI.invoke('get-auto-launch').then((res: any) => {
+        setAutoLaunch(Boolean(res));
+      }).catch((e: any) => console.error('Error getting auto-launch status:', e));
+    }
+  }, []);
+
+  const handleToggleAutoLaunch = async () => {
+    if (window.cuboidalAPI?.invoke) {
+      const nextVal = !autoLaunch;
+      try {
+        const res = await window.cuboidalAPI.invoke('set-auto-launch', nextVal);
+        setAutoLaunch(Boolean(res));
+        trackEvent('auto_launch_toggled', { enabled: Boolean(res), user_id: user?.id });
+      } catch (e) {
+        console.error('Failed to toggle auto-launch:', e);
+      }
+    }
+  };
 
   // Hotkey keydown recorder listener
   useEffect(() => {
@@ -1155,6 +1180,27 @@ export default function Dashboard() {
                   Escape
                 </span>
               </div>
+            </div>
+
+            {/* Launch on Windows Startup */}
+            <div className="border border-[#e4e4e7] rounded-[20px] p-6 bg-white shadow-xs flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-[#0d0d0d]">Launch on Windows Startup</h3>
+                <p className="text-xs text-[#71717a] mt-0.5">Start Cuboidal minimized to tray when your computer boots</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleAutoLaunch}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  autoLaunch ? 'bg-[#6d1f93]' : 'bg-neutral-200'
+                }`}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                    autoLaunch ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
             </div>
 
             {/* Microphone Diagnostic Section */}

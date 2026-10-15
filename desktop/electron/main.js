@@ -7,6 +7,14 @@ let dashboardWindow = null;   // The Main Companion Dashboard
 let tray = null;
 let isQuitting = false;
 
+function resolveAppIcon() {
+  const p1 = path.join(__dirname, 'icon.ico');
+  const p2 = path.join(__dirname, '../public/icon.ico');
+  if (fs.existsSync(p1)) return p1;
+  if (fs.existsSync(p2)) return p2;
+  return null;
+}
+
 // 1. The Obsidian Pill Dock Window (UNTOUCHED LOGIC & METRICS)
 function createWindow() {
   const primaryDisplay = screen.getPrimaryDisplay();
@@ -81,6 +89,7 @@ function createDashboardWindow() {
     frame: true,
     title: "Cuboidal — The Obsidian Voice Layer",
     backgroundColor: '#f4faff',
+    icon: resolveAppIcon() || undefined,
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -118,12 +127,14 @@ function createDashboardWindow() {
 
 // 3. System Tray Menu
 function createTray() {
-  const iconBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAYSURBVDhPY3hPwv9fCg1D1YAMRg3QgA0A02Zq/3N1LQsAAAAASUVORK5CYII=';
-  const icon = nativeImage.createFromDataURL(iconBase64);
+  const iconFile = resolveAppIcon();
+  const icon = iconFile
+    ? nativeImage.createFromPath(iconFile)
+    : nativeImage.createFromDataURL('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAYSURBVDhPY3hPwv9fCg1D1YAMRg3QgA0A02Zq/3N1LQsAAAAASUVORK5CYII=');
   
   tray = new Tray(icon);
   tray.setToolTip('Cuboidal: The Obsidian Pill');
-  
+
   const contextMenu = Menu.buildFromTemplate([
     { 
       label: 'Open Dashboard', 
@@ -156,6 +167,28 @@ function createTray() {
     createDashboardWindow();
   });
 }
+
+// Auto-Launch on Windows Startup
+ipcMain.handle('get-auto-launch', () => {
+  try {
+    return app.getLoginItemSettings().openAtLogin;
+  } catch (e) {
+    return false;
+  }
+});
+
+ipcMain.handle('set-auto-launch', (event, enable) => {
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: enable,
+      openAsHidden: true,
+    });
+    return app.getLoginItemSettings().openAtLogin;
+  } catch (e) {
+    console.error('Failed to set auto-launch:', e);
+    return false;
+  }
+});
 
 // 4. Dynamic Hotkey Manager
 let activeHotkey = 'Alt+Space';
