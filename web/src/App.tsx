@@ -21,8 +21,8 @@ import {
   Laptop
 } from 'lucide-react';
 
-const DOWNLOAD_EXE_URL = 'https://github.com/HiMoh57/cuboidal-off/releases/download/v1.0.0/Cuboidal-Setup-1.0.0.exe';
-const GITHUB_REPO_URL = 'https://github.com/HiMoh57/cuboidal-off';
+const DOWNLOAD_EXE_URL = 'https://github.com/HiMoh57/cuboidal-releases/releases/download/v1.0.0/Cuboidal-Setup-1.0.0.exe';
+const GITHUB_REPO_URL = 'https://github.com/HiMoh57/cuboidal-releases';
 const REMOTE_DASHBOARD_BANNER = 'https://vugowambqcrfqevnoyhl.supabase.co/storage/v1/object/public/app-assets/banners/dashboard_banner.webp';
 const REMOTE_DICTIONARY_BANNER = 'https://vugowambqcrfqevnoyhl.supabase.co/storage/v1/object/public/app-assets/banners/dictionary_banner.webp';
 
@@ -221,18 +221,15 @@ export default function App() {
               <Download className="w-4 h-4 text-white/80 group-hover:translate-y-0.5 transition-transform ml-2" />
             </a>
 
-            <button
-              onClick={copyInstallCommand}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-[12px] bg-white border border-[#e4e4e7] hover:border-[#6d1f93]/40 text-[#0d0d0d] font-mono text-xs shadow-xs hover:bg-neutral-50 transition-all cursor-pointer"
+            <a
+              href="https://github.com/HiMoh57/cuboidal-releases/releases/tag/v1.0.0"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[12px] bg-white border border-[#e4e4e7] hover:border-[#6d1f93]/40 text-[#0d0d0d] font-medium text-xs shadow-xs hover:bg-neutral-50 transition-all cursor-pointer"
             >
-              <Terminal className="w-3.5 h-3.5 text-[#6d1f93]" />
-              <span>git clone cuboidal-off</span>
-              {copiedCode ? (
-                <Check className="w-3.5 h-3.5 text-emerald-600" />
-              ) : (
-                <Copy className="w-3.5 h-3.5 text-[#a1a1aa]" />
-              )}
-            </button>
+              <ExternalLink className="w-3.5 h-3.5 text-[#6d1f93]" />
+              <span>Release Notes & Checksums</span>
+            </a>
           </div>
 
           {/* Hotkey Indicator Badge */}
