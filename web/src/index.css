@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+.font-editorial {
+  font-family: 'Newsreader', serif;
+}
+
+.font-afacad {
+  font-family: 'Afacad', sans-serif;
+}
+
+.font-agdasima {
+  font-family: 'Agdasima', sans-serif;
+}
+
+@keyframes pulse-subtle {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+
+.animate-subtle {
+  animation: pulse-subtle 3s ease-in-out infinite;
+}
