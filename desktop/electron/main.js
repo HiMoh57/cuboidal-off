@@ -1,0 +1,248 @@
+const { app, BrowserWindow, globalShortcut, screen, Tray, Menu, nativeImage, ipcMain, session } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+let mainWindow = null;      // The Obsidian Pill Dock
+let dashboardWindow = null;   // The Main Companion Dashboard
+let tray = null;
+let isQuitting = false;
+
+// 1. The Obsidian Pill Dock Window (UNTOUCHED LOGIC & METRICS)
+function createWindow() {
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { width, height } = primaryDisplay.workAreaSize;
+
+  const windowWidth = 260;
+  const windowHeight = 90;
+  // Positioned Bottom-Center: Hovering ~32px above the taskbar
+  const x = Math.round((width - windowWidth) / 2);
+  const y = height - windowHeight - 32;
+
+  mainWindow = new BrowserWindow({
+    width: windowWidth,
+    height: windowHeight,
+    x: x,
+    y: y,
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    focusable: false,      // NEVER steals focus from Word, Slack, VS Code, WhatsApp
+    skipTaskbar: true,
+    resizable: false,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true,
+    },
+  });
+
+  const distPath = path.join(__dirname, '../dist/index.html');
+
+  if (fs.existsSync(distPath) && !process.env.VITE_DEV) {
+    mainWindow.loadFile(distPath, { query: { view: 'dock' } });
+  } else {
+    mainWindow.loadURL('http://localhost:5173?view=dock').catch(() => {
+      mainWindow.loadFile(distPath, { query: { view: 'dock' } });
+    });
+  }
+
+  mainWindow.once('ready-to-show', () => {
+    // Native Windows: Show without stealing cursor/typing focus
+    mainWindow.showInactive();
+  });
+
+  mainWindow.on('close', (event) => {
+    if (!isQuitting) {
+      event.preventDefault();
+      mainWindow.hide();
+    }
+  });
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+}
+
+// 2. The Main Companion Dashboard Window
+function createDashboardWindow() {
+  if (dashboardWindow) {
+    if (dashboardWindow.isMinimized()) dashboardWindow.restore();
+    dashboardWindow.show();
+    dashboardWindow.focus();
+    return;
+  }
+
+  dashboardWindow = new BrowserWindow({
+    width: 1140,
+    height: 740,
+    minWidth: 960,
+    minHeight: 640,
+    frame: true,
+    title: "Cuboidal — The Obsidian Voice Layer",
+    backgroundColor: '#f4faff',
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true,
+    },
+  });
+
+  const distPath = path.join(__dirname, '../dist/index.html');
+
+  if (fs.existsSync(distPath) && !process.env.VITE_DEV) {
+    dashboardWindow.loadFile(distPath, { query: { view: 'dashboard' } });
+  } else {
+    dashboardWindow.loadURL('http://localhost:5173?view=dashboard').catch(() => {
+      dashboardWindow.loadFile(distPath, { query: { view: 'dashboard' } });
+    });
+  }
+
+  dashboardWindow.once('ready-to-show', () => {
+    dashboardWindow.show();
+  });
+
+  // Hides to tray on close so the background dock stays alive
+  dashboardWindow.on('close', (event) => {
+    if (!isQuitting) {
+      event.preventDefault();
+      dashboardWindow.hide();
+    }
+  });
+
+  dashboardWindow.on('closed', () => {
+    dashboardWindow = null;
+  });
+}
+
+// 3. System Tray Menu
+function createTray() {
+  const iconBase64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAYSURBVDhPY3hPwv9fCg1D1YAMRg3QgA0A02Zq/3N1LQsAAAAASUVORK5CYII=';
+  const icon = nativeImage.createFromDataURL(iconBase64);
+  
+  tray = new Tray(icon);
+  tray.setToolTip('Cuboidal: The Obsidian Pill');
+  
+  const contextMenu = Menu.buildFromTemplate([
+    { 
+      label: 'Open Dashboard', 
+      click: () => {
+        createDashboardWindow();
+      } 
+    },
+    { type: 'separator' },
+    { 
+      label: 'Toggle Dictation / Edit', 
+      click: () => {
+        if (mainWindow) {
+          mainWindow.webContents.send('hotkey-trigger');
+        }
+      } 
+    },
+    { type: 'separator' },
+    { 
+      label: 'Quit Cuboidal', 
+      click: () => { 
+        isQuitting = true;
+        app.quit(); 
+      } 
+    }
+  ]);
+  
+  tray.setContextMenu(contextMenu);
+
+  tray.on('double-click', () => {
+    createDashboardWindow();
+  });
+}
+
+// 4. Dynamic Hotkey Manager
+let activeHotkey = 'Alt+Space';
+
+function registerHotkey(shortcutStr) {
+  if (!shortcutStr || typeof shortcutStr !== 'string') {
+    return { success: false, error: 'Invalid hotkey format', hotkey: activeHotkey };
+  }
+  try {
+    if (activeHotkey) {
+      try { globalShortcut.unregister(activeHotkey); } catch (e) {}
+    }
+    const success = globalShortcut.register(shortcutStr, () => {
+      if (mainWindow) {
+        mainWindow.webContents.send('hotkey-trigger');
+      }
+    });
+
+    if (success) {
+      activeHotkey = shortcutStr;
+      console.log(`[Cuboidal Electron] Hotkey successfully registered: ${shortcutStr}`);
+      return { success: true, hotkey: shortcutStr };
+    } else {
+      console.warn(`[Cuboidal Electron] Failed to register: ${shortcutStr}, restoring: ${activeHotkey}`);
+      if (activeHotkey && activeHotkey !== shortcutStr) {
+        globalShortcut.register(activeHotkey, () => {
+          if (mainWindow) mainWindow.webContents.send('hotkey-trigger');
+        });
+      }
+      return { 
+        success: false, 
+        error: `Could not register "${shortcutStr}". It may be reserved by Windows or another active app.`,
+        hotkey: activeHotkey 
+      };
+    }
+  } catch (err) {
+    console.error('[Cuboidal Electron] Error registering shortcut:', err);
+    return { success: false, error: err.message, hotkey: activeHotkey };
+  }
+}
+
+// IPC Listeners for Dynamic Hotkey Updates
+ipcMain.on('update-hotkey', (event, newHotkey) => {
+  const result = registerHotkey(newHotkey);
+  event.reply('hotkey-updated', result);
+});
+
+ipcMain.on('get-hotkey', (event) => {
+  event.reply('current-hotkey', activeHotkey);
+});
+
+// Application Lifecycle
+app.whenReady().then(() => {
+  // Auto-grant microphone permissions
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+    if (permission === 'media') {
+      callback(true);
+    } else {
+      callback(false);
+    }
+  });
+
+  createWindow();           // Launch Obsidian Pill Dock
+  createDashboardWindow();  // Launch Main Companion Dashboard
+  createTray();             // Launch System Tray
+
+  // Register Initial Global Hotkey (Default: Alt+Space)
+  registerHotkey(activeHotkey);
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) {
+      createWindow();
+      createDashboardWindow();
+    }
+  });
+});
+
+app.on('before-quit', () => {
+  isQuitting = true;
+});
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') {
+    app.quit();
+  }
+});

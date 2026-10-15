@@ -1,0 +1,348 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Sparkles, Check } from 'lucide-react';
+import { supabase } from './lib/supabase';
+import { trackEvent, Sentry } from './lib/telemetry';
+
+declare global {
+  interface Window {
+    cuboidalAPI?: {
+      send: (channel: string, data?: any) => void;
+      receive: (channel: string, func: (...args: any[]) => void) => void;
+    };
+  }
+}
+
+type DockState = 'idle' | 'dictation' | 'edit' | 'processing' | 'success';
+
+export default function App() {
+  const [dockState, setDockState] = useState<DockState>('idle');
+  const [barHeights, setBarHeights] = useState<number[]>([4, 4, 4, 4, 4, 4, 4, 4, 4]);
+
+  const dockStateRef = useRef<DockState>('idle');
+  const selectedTextRef = useRef<string>('');
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const animFrameRef = useRef<number | null>(null);
+  const rmsRef = useRef<number>(0);
+
+  // Keep ref synchronized with state
+  useEffect(() => {
+    dockStateRef.current = dockState;
+  }, [dockState]);
+
+  // Waveform Physics Loop (60 FPS)
+  useEffect(() => {
+    let startTime = performance.now();
+
+    const updatePhysics = (timestamp: number) => {
+      if (dockStateRef.current === 'dictation' || dockStateRef.current === 'edit') {
+        const baseRms = rmsRef.current;
+        const newHeights = Array.from({ length: 9 }, (_, i) => {
+          // Harmonic wave rolling through the center with RMS mic energy
+          const harmonic = Math.sin((timestamp - startTime) * 0.008 + i * 0.8) * 4;
+          const height = baseRms * 28 + harmonic + 6;
+          return Math.min(22, Math.max(4, height));
+        });
+        setBarHeights(newHeights);
+      }
+      animFrameRef.current = requestAnimationFrame(updatePhysics);
+    };
+
+    animFrameRef.current = requestAnimationFrame(updatePhysics);
+    return () => {
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+    };
+  }, []);
+
+  // Audio Recording Handlers
+  const startRecording = async (isEditMode: boolean) => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      // Setup Web Audio API for RMS level detection
+      const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      const source = audioCtx.createMediaStreamSource(stream);
+      source.connect(analyser);
+
+      audioContextRef.current = audioCtx;
+      analyserRef.current = analyser;
+
+      // Audio analysis interval
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      const checkAudioLevel = () => {
+        if (!analyserRef.current) return;
+        analyserRef.current.getByteFrequencyData(dataArray);
+        let sum = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+          sum += dataArray[i];
+        }
+        const avg = sum / dataArray.length;
+        rmsRef.current = avg / 255; // Normalized 0.0 to 1.0
+        if (dockStateRef.current === 'dictation' || dockStateRef.current === 'edit') {
+          setTimeout(checkAudioLevel, 30);
+        }
+      };
+      checkAudioLevel();
+
+      // Setup MediaRecorder
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+
+      mediaRecorder.onstop = async () => {
+        // Cleanup stream & audio context
+        stream.getTracks().forEach(t => t.stop());
+        if (audioContextRef.current) {
+          audioContextRef.current.close().catch(() => {});
+          audioContextRef.current = null;
+        }
+
+        const mimeType = mediaRecorder.mimeType || 'audio/webm';
+        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
+        await handleAudioProcess(audioBlob, isEditMode);
+      };
+
+      mediaRecorder.start();
+      setDockState(isEditMode ? 'edit' : 'dictation');
+    } catch (err) {
+      console.error("[Cuboidal Dock] Microphone access error:", err);
+      setDockState('idle');
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      setDockState('processing');
+      mediaRecorderRef.current.stop();
+    }
+  };
+
+  const handleAudioProcess = async (audioBlob: Blob, isEditMode: boolean) => {
+    setDockState('processing');
+    try {
+      const formData = new FormData();
+      const filename = audioBlob.type.includes("wav") ? "recording.wav" : "recording.webm";
+      formData.append("audio", audioBlob, filename);
+
+      // Attach user_id and Supabase JWT token if authenticated
+      let token: string | null = null;
+      let activeUserId: string | null = null;
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (sessionData?.session?.user?.id) {
+          activeUserId = sessionData.session.user.id;
+          formData.append("user_id", activeUserId);
+        }
+        if (sessionData?.session?.access_token) {
+          token = sessionData.session.access_token;
+        }
+      } catch (e) {
+        // Continue gracefully if offline
+      }
+
+      // Attach user's custom dictionary vocabulary
+      try {
+        const cachedVocab = localStorage.getItem('cuboidal_custom_vocabulary');
+        if (cachedVocab) {
+          formData.append("vocabulary", cachedVocab);
+        } else if (activeUserId) {
+          const userVocab = localStorage.getItem(`cuboidal_vocabulary_${activeUserId}`);
+          if (userVocab) {
+            const parsed = JSON.parse(userVocab);
+            const words = Array.isArray(parsed) ? parsed.map((item: any) => item.word || item) : [];
+            formData.append("vocabulary", JSON.stringify(words));
+          }
+        }
+      } catch (e) {
+        // Continue gracefully
+      }
+
+      const API_BASE = (import.meta as any).env?.VITE_API_URL || "http://127.0.0.1:8420";
+      let endpoint = `${API_BASE}/dictate`;
+
+      if (isEditMode && selectedTextRef.current) {
+        endpoint = `${API_BASE}/edit`;
+        formData.append("selected_text", selectedTextRef.current);
+      }
+
+      const headers: Record<string, string> = {};
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers,
+        body: formData,
+      });
+
+      if (!res.ok) {
+        throw new Error(`Server returned ${res.status}`);
+      }
+
+      const data = await res.json();
+      if (data.success) {
+        trackEvent(isEditMode ? 'edit_layer_used' : 'dictation_completed', {
+          word_count: data.final_text 
+            ? data.final_text.split(/\s+/).filter(Boolean).length 
+            : (data.transformed_text ? data.transformed_text.split(/\s+/).filter(Boolean).length : 0),
+          is_edit: isEditMode,
+          mode: isEditMode ? 'edit' : 'dictate',
+        });
+
+        // State 5: Success (✓) for ~400ms before snapping back to dot
+        setDockState('success');
+        setTimeout(() => {
+          setDockState('idle');
+          selectedTextRef.current = '';
+        }, 450);
+      } else {
+        setDockState('idle');
+        selectedTextRef.current = '';
+      }
+    } catch (err) {
+      console.error("[Cuboidal Dock] Process error:", err);
+      Sentry.captureException(err);
+      trackEvent('voice_process_failed', {
+        error: String(err),
+        is_edit: isEditMode,
+      });
+      setDockState('idle');
+      selectedTextRef.current = '';
+    }
+  };
+
+  // Hotkey trigger logic
+  const handleHotkey = async () => {
+    const currentState = dockStateRef.current;
+
+    if (currentState === 'idle') {
+      // 1. Check if user highlighted text
+      let hasSelection = false;
+      try {
+        const captureRes = await fetch("http://127.0.0.1:8420/capture-selection", {
+          method: "POST"
+        });
+        if (captureRes.ok) {
+          const capData = await captureRes.json();
+          if (capData.has_selection && capData.selected_text) {
+            hasSelection = true;
+            selectedTextRef.current = capData.selected_text;
+          } else {
+            selectedTextRef.current = '';
+          }
+        }
+      } catch (e) {
+        selectedTextRef.current = '';
+      }
+
+      // 2. Start recording in appropriate mode
+      await startRecording(hasSelection);
+    } else if (currentState === 'dictation' || currentState === 'edit') {
+      // Release/Toggle: Stop recording & process
+      stopRecording();
+    }
+  };
+
+  useEffect(() => {
+    if (window.cuboidalAPI?.receive) {
+      window.cuboidalAPI.receive('hotkey-trigger', () => {
+        handleHotkey();
+      });
+    }
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (dockStateRef.current === 'dictation' || dockStateRef.current === 'edit') {
+          if (mediaRecorderRef.current) mediaRecorderRef.current.stop();
+        }
+        setDockState('idle');
+        selectedTextRef.current = '';
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  // Compute dynamic pill width class strictly based on 5 states
+  const getPillWidth = () => {
+    switch (dockState) {
+      case 'dictation':
+        return 'w-[98px] min-w-[98px]';
+      case 'edit':
+        return 'w-[122px] min-w-[122px]';
+      case 'processing':
+      case 'success':
+      case 'idle':
+      default:
+        return 'w-[72px] min-w-[72px]';
+    }
+  };
+
+  return (
+    <div className="w-full h-full flex items-center justify-center p-0 m-0">
+      
+      {/* The Obsidian Pill */}
+      <div 
+        onClick={handleHotkey}
+        className={`pill-card ${getPillWidth()} cursor-pointer`}
+        title="Cuboidal (Alt+Space)"
+      >
+        {/* State 1: IDLE [ • ] */}
+        {dockState === 'idle' && (
+          <div className="w-[7px] h-[7px] rounded-full bg-white opacity-80" />
+        )}
+
+        {/* State 2: DICTATION [ ılı|lı|lıı ] */}
+        {dockState === 'dictation' && (
+          <div className="flex items-center gap-[2px] h-[22px]">
+            {barHeights.map((h, i) => (
+              <div 
+                key={i} 
+                className="w-[2.5px] rounded-full bg-white transition-all duration-75"
+                style={{ height: `${h}px` }}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* State 3: EDIT LAYER [ ✦ ılı|lı|lıı ] */}
+        {dockState === 'edit' && (
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-3.5 h-3.5 text-white animate-pulse shrink-0" />
+            <div className="flex items-center gap-[2px] h-[22px]">
+              {barHeights.map((h, i) => (
+                <div 
+                  key={i} 
+                  className="w-[2.5px] rounded-full bg-white transition-all duration-75"
+                  style={{ height: `${h}px` }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* State 4: PROCESSING [ ◌ ] */}
+        {dockState === 'processing' && (
+          <div className="spinner" />
+        )}
+
+        {/* State 5: SUCCESS [ ✓ ] */}
+        {dockState === 'success' && (
+          <Check className="w-4 h-4 text-white stroke-[2.5]" />
+        )}
+
+      </div>
+
+    </div>
+  );
+}
