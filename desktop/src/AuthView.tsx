@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AlertCircle, CheckCircle } from 'lucide-react';
 import { supabase } from './lib/supabase';
-import { trackEvent, posthog, Sentry } from './lib/telemetry';
+import { trackEvent, trackPageView, posthog, Sentry } from './lib/telemetry';
 import logoImg from './assets/logo.png';
 import authBannerFallback from './assets/auth_banner.webp';
 
@@ -19,6 +19,10 @@ export default function AuthView({ onSuccess }: AuthViewProps) {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    trackPageView(isSignUp ? 'Sign Up' : 'Sign In', isSignUp ? '/auth/signup' : '/auth/signin');
+  }, [isSignUp]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

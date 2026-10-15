@@ -18,7 +18,7 @@ import {
   X
 } from 'lucide-react';
 import { supabase } from './lib/supabase';
-import { trackEvent, posthog, Sentry } from './lib/telemetry';
+import { trackEvent, trackPageView, posthog, Sentry } from './lib/telemetry';
 import AuthView from './AuthView';
 
 import logoImg from './assets/logo.png';
@@ -163,6 +163,8 @@ export default function Dashboard() {
     if (activeTab !== 'settings') {
       stopMicTest();
     }
+    const tabName = activeTab.charAt(0).toUpperCase() + activeTab.slice(1);
+    trackPageView(`Dashboard / ${tabName}`, `/dashboard/${activeTab}`);
   }, [activeTab]);
 
   // Synchronize initial hotkey with Electron and handle registration replies
