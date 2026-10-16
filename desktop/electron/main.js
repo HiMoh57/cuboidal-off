@@ -2,6 +2,7 @@ const { app, BrowserWindow, globalShortcut, screen, Tray, Menu, nativeImage, ipc
 const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
+const { autoUpdater } = require('electron-updater');
 
 let mainWindow = null;      // The Obsidian Pill Dock
 let dashboardWindow = null;   // The Main Companion Dashboard
@@ -314,6 +315,23 @@ app.whenReady().then(() => {
 
   // Register Initial Global Hotkey (Default: Alt+Space)
   registerHotkey(activeHotkey);
+
+  // Background Auto-Updates via GitHub Releases (cuboidal-releases)
+  if (app.isPackaged) {
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.checkForUpdatesAndNotify().catch((err) => {
+      console.warn('[Cuboidal AutoUpdater] Check error:', err.message);
+    });
+
+    autoUpdater.on('update-available', (info) => {
+      console.log(`[Cuboidal AutoUpdater] Update available: v${info.version}`);
+    });
+
+    autoUpdater.on('update-downloaded', (info) => {
+      console.log(`[Cuboidal AutoUpdater] Update downloaded: v${info.version}`);
+    });
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

@@ -26,6 +26,11 @@
     "asarUnpack": [
       "electron/bin/**/*"
     ],
+    "publish": {
+      "provider": "github",
+      "owner": "HiMoh57",
+      "repo": "cuboidal-releases"
+    },
     "win": {
       "target": [
         {
@@ -51,6 +56,7 @@
   "dependencies": {
     "@sentry/react": "^11.7.0",
     "@supabase/supabase-js": "^2.117.3",
+    "electron-updater": "^6.8.9",
     "lucide-react": "^1.16.0",
     "posthog-js": "^1.438.9",
     "react": "^18.3.1",
