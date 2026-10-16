@@ -1,6 +1,7 @@
-const { app, BrowserWindow, globalShortcut, screen, Tray, Menu, nativeImage, ipcMain, session } = require('electron');
+const { app, BrowserWindow, globalShortcut, screen, Tray, Menu, nativeImage, ipcMain, session, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { execFile } = require('child_process');
 
 let mainWindow = null;      // The Obsidian Pill Dock
 let dashboardWindow = null;   // The Main Companion Dashboard
@@ -190,7 +191,63 @@ ipcMain.handle('set-auto-launch', (event, enable) => {
   }
 });
 
-// 4. Dynamic Hotkey Manager
+// 4. Native Win32 Keyboard & Selection Bridge
+function getNativeBinPath() {
+  const p1 = path.join(__dirname, 'bin/cuboidal-native.exe');
+  const p2 = p1.replace('app.asar', 'app.asar.unpacked');
+  if (fs.existsSync(p2)) return p2;
+  return p1;
+}
+
+// Native Win32 Selection Capture (Ctrl+C)
+ipcMain.handle('native-capture-selection', async () => {
+  const bin = getNativeBinPath();
+  if (!fs.existsSync(bin)) {
+    return { has_selection: false, selected_text: '' };
+  }
+  const previousClipboard = clipboard.readText();
+  return new Promise((resolve) => {
+    execFile(bin, ['copy'], (err) => {
+      if (err) {
+        resolve({ has_selection: false, selected_text: '' });
+        return;
+      }
+      setTimeout(() => {
+        try {
+          const newClipboard = clipboard.readText();
+          if (newClipboard && newClipboard.trim() && newClipboard !== previousClipboard) {
+            resolve({ has_selection: true, selected_text: newClipboard.trim() });
+          } else {
+            resolve({ has_selection: false, selected_text: '' });
+          }
+        } catch {
+          resolve({ has_selection: false, selected_text: '' });
+        }
+      }, 75);
+    });
+  });
+});
+
+// Native Win32 Text Injection (Ctrl+V)
+ipcMain.handle('native-inject', async (event, text) => {
+  if (!text) return false;
+  const bin = getNativeBinPath();
+  if (!fs.existsSync(bin)) {
+    return false;
+  }
+  try {
+    clipboard.writeText(text);
+  } catch (e) {
+    console.error('Clipboard write error:', e);
+  }
+  return new Promise((resolve) => {
+    execFile(bin, ['paste'], (err) => {
+      resolve(!err);
+    });
+  });
+});
+
+// 5. Dynamic Hotkey Manager
 let activeHotkey = 'Alt+Space';
 
 function registerHotkey(shortcutStr) {

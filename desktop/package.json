@@ -23,6 +23,9 @@
       "public/**/*",
       "package.json"
     ],
+    "asarUnpack": [
+      "electron/bin/**/*"
+    ],
     "win": {
       "target": [
         {

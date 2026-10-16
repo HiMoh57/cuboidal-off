@@ -157,7 +157,8 @@ export default function App() {
         // Continue gracefully
       }
 
-      const API_BASE = (import.meta as any).env?.VITE_API_URL || "http://127.0.0.1:8420";
+      const CLOUD_URL = "https://cuboidal-off-production.up.railway.app";
+      const API_BASE = (import.meta as any).env?.VITE_API_URL || CLOUD_URL;
       let endpoint = `${API_BASE}/dictate`;
 
       if (isEditMode && selectedTextRef.current) {
@@ -182,10 +183,21 @@ export default function App() {
 
       const data = await res.json();
       if (data.success) {
+        const textToInject = data.final_text || data.transformed_text || "";
+
+        // Inject text at cursor via native Win32 driver if remote server did not inject locally
+        if (textToInject && !data.injected && window.cuboidalAPI?.invoke) {
+          try {
+            await window.cuboidalAPI.invoke('native-inject', textToInject);
+          } catch (injectErr) {
+            console.error('[Cuboidal Dock] Native inject error:', injectErr);
+          }
+        }
+
         trackEvent(isEditMode ? 'edit_layer_used' : 'dictation_completed', {
-          word_count: data.final_text 
-            ? data.final_text.split(/\s+/).filter(Boolean).length 
-            : (data.transformed_text ? data.transformed_text.split(/\s+/).filter(Boolean).length : 0),
+          word_count: textToInject 
+            ? textToInject.split(/\s+/).filter(Boolean).length 
+            : 0,
           is_edit: isEditMode,
           mode: isEditMode ? 'edit' : 'dictate',
         });
@@ -220,16 +232,27 @@ export default function App() {
       // 1. Check if user highlighted text
       let hasSelection = false;
       try {
-        const captureRes = await fetch("http://127.0.0.1:8420/capture-selection", {
-          method: "POST"
-        });
-        if (captureRes.ok) {
-          const capData = await captureRes.json();
-          if (capData.has_selection && capData.selected_text) {
+        if (window.cuboidalAPI?.invoke) {
+          const capData = await window.cuboidalAPI.invoke('native-capture-selection');
+          if (capData?.has_selection && capData?.selected_text) {
             hasSelection = true;
             selectedTextRef.current = capData.selected_text;
           } else {
             selectedTextRef.current = '';
+          }
+        } else {
+          // Fallback for local engine
+          const captureRes = await fetch("http://127.0.0.1:8420/capture-selection", {
+            method: "POST"
+          });
+          if (captureRes.ok) {
+            const capData = await captureRes.json();
+            if (capData.has_selection && capData.selected_text) {
+              hasSelection = true;
+              selectedTextRef.current = capData.selected_text;
+            } else {
+              selectedTextRef.current = '';
+            }
           }
         }
       } catch (e) {
