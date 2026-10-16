@@ -4,6 +4,10 @@ const fs = require('fs');
 const { execFile } = require('child_process');
 const { autoUpdater } = require('electron-updater');
 
+// Enable DNS-over-HTTPS via Google DoH so ISPs with blocked or slow railway.app DNS resolve smoothly
+app.commandLine.appendSwitch('enable-features', 'DnsOverHttps');
+app.commandLine.appendSwitch('dns-over-https-templates', 'https://dns.google/dns-query');
+
 let mainWindow = null;      // The Obsidian Pill Dock
 let dashboardWindow = null;   // The Main Companion Dashboard
 let tray = null;
@@ -44,6 +48,7 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true,
+      webSecurity: false,
     },
   });
 
@@ -97,6 +102,7 @@ function createDashboardWindow() {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true,
+      webSecurity: false,
     },
   });
 
