@@ -47,6 +47,8 @@ async function fetchWithRetry(
   throw new Error("Network request failed after retries");
 }
 
+const AZURE_CLOUD_URL = "https://cuboidal-engine.delightfulrock-6ab3c6fd.centralindia.azurecontainerapps.io";
+
 export default function App() {
   const [dockState, setDockState] = useState<DockState>('idle');
   const [barHeights, setBarHeights] = useState<number[]>([4, 4, 4, 4, 4, 4, 4, 4, 4]);
@@ -198,7 +200,7 @@ export default function App() {
         // Continue gracefully
       }
 
-      const CLOUD_URL = "https://cuboidal-off-production.up.railway.app";
+      const CLOUD_URL = AZURE_CLOUD_URL;
       const API_BASE = (import.meta as any).env?.VITE_API_URL || CLOUD_URL;
       let endpoint = `${API_BASE}/dictate`;
 
@@ -309,8 +311,8 @@ export default function App() {
   };
 
   useEffect(() => {
-    // Fire-and-forget silent warm-up ping to wake Railway container on dock launch
-    const CLOUD_URL = "https://cuboidal-off-production.up.railway.app";
+    // Fire-and-forget silent warm-up ping to wake Azure container on dock launch
+    const CLOUD_URL = AZURE_CLOUD_URL;
     const API_BASE = (import.meta as any).env?.VITE_API_URL || CLOUD_URL;
     fetch(`${API_BASE}/health`).catch(() => {});
 
