@@ -16,6 +16,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy engine directory contents under /app/engine to preserve package structure
 COPY . ./engine/
 
-EXPOSE 8420
+EXPOSE 80
 
-CMD ["sh", "-c", "uvicorn engine.main:app --host 0.0.0.0 --port ${PORT:-8420}"]
+CMD ["sh", "-c", "uvicorn engine.main:app --host 0.0.0.0 --port ${PORT:-80}"]
