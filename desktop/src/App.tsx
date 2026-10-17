@@ -15,7 +15,7 @@ async function fetchWithRetry(
   options: RequestInit = {},
   retries = 2,
   delayMs = 1200,
-  timeoutMs = 12000
+  timeoutMs = 35000
 ): Promise<Response> {
   for (let attempt = 0; attempt <= retries; attempt++) {
     const controller = new AbortController();
