@@ -6,6 +6,47 @@ import { trackEvent, Sentry } from './lib/telemetry';
 
 type DockState = 'idle' | 'dictation' | 'edit' | 'processing' | 'success';
 
+/**
+ * Resilient fetch utility with timeout and retry logic.
+ * Retries on network errors (TypeError, AbortError) and transient gateway wake-up codes (502, 503, 504).
+ */
+async function fetchWithRetry(
+  url: string,
+  options: RequestInit = {},
+  retries = 2,
+  delayMs = 1200,
+  timeoutMs = 12000
+): Promise<Response> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetch(url, {
+        ...options,
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
+      // Retry on transient server wake-up errors (502, 503, 504)
+      if (!response.ok && [502, 503, 504].includes(response.status) && attempt < retries) {
+        console.warn(`[Cuboidal Fetch] Attempt ${attempt + 1} got ${response.status}. Retrying in ${delayMs}ms...`);
+        await new Promise((r) => setTimeout(r, delayMs));
+        continue;
+      }
+      return response;
+    } catch (err: any) {
+      clearTimeout(timeoutId);
+      if (attempt === retries) {
+        throw err;
+      }
+      console.warn(`[Cuboidal Fetch] Attempt ${attempt + 1} failed: ${err.message || err}. Retrying in ${delayMs}ms...`);
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+  throw new Error("Network request failed after retries");
+}
+
 export default function App() {
   const [dockState, setDockState] = useState<DockState>('idle');
   const [barHeights, setBarHeights] = useState<number[]>([4, 4, 4, 4, 4, 4, 4, 4, 4]);
@@ -171,7 +212,7 @@ export default function App() {
         headers["Authorization"] = `Bearer ${token}`;
       }
 
-      const res = await fetch(endpoint, {
+      const res = await fetchWithRetry(endpoint, {
         method: "POST",
         headers,
         body: formData,
@@ -268,6 +309,11 @@ export default function App() {
   };
 
   useEffect(() => {
+    // Fire-and-forget silent warm-up ping to wake Railway container on dock launch
+    const CLOUD_URL = "https://cuboidal-off-production.up.railway.app";
+    const API_BASE = (import.meta as any).env?.VITE_API_URL || CLOUD_URL;
+    fetch(`${API_BASE}/health`).catch(() => {});
+
     if (window.cuboidalAPI?.receive) {
       window.cuboidalAPI.receive('hotkey-trigger', () => {
         handleHotkey();
