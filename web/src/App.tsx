@@ -2,362 +2,421 @@ import React, { useState, useEffect } from 'react';
 import { 
   Download, 
   Sparkles, 
-  Mic, 
-  Layers, 
-  Zap, 
-  Shield, 
-  Keyboard, 
   Check, 
-  ChevronRight, 
   ChevronDown, 
-  Copy, 
   ArrowRight, 
-  Terminal, 
-  Globe, 
-  Monitor, 
-  Volume2, 
-  Star,
   ExternalLink,
-  Laptop
+  Laptop,
+  Play,
+  ArrowUpRight,
+  MessageSquare,
+  Mail,
+  FileText,
+  Bookmark,
+  Globe,
+  CornerDownLeft
 } from 'lucide-react';
 
 const DOWNLOAD_EXE_URL = 'https://github.com/HiMoh57/cuboidal-releases/releases/download/v1.0.2/Cuboidal-Setup-1.0.2.exe';
 const GITHUB_REPO_URL = 'https://github.com/HiMoh57/cuboidal-releases';
-const REMOTE_DASHBOARD_BANNER = 'https://vugowambqcrfqevnoyhl.supabase.co/storage/v1/object/public/app-assets/banners/dashboard_banner.webp';
-const REMOTE_DICTIONARY_BANNER = 'https://vugowambqcrfqevnoyhl.supabase.co/storage/v1/object/public/app-assets/banners/dictionary_banner.webp';
-
-type DockState = 'idle' | 'dictation' | 'edit' | 'processing' | 'success';
 
 export default function App() {
-  // Interactive Dock Simulator State
-  const [activeDockState, setActiveDockState] = useState<DockState>('dictation');
-  const [barHeights, setBarHeights] = useState<number[]>([6, 12, 18, 22, 16, 10, 14, 8, 4]);
-  const [activeLangTab, setActiveLangTab] = useState<'english' | 'hinglish' | 'hindi' | 'marathi'>('hinglish');
-  const [copiedCode, setCopiedCode] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [activeCardTab, setActiveCardTab] = useState<number>(0);
+  const [dockBarHeights, setDockBarHeights] = useState<number[]>([6, 12, 18, 22, 16, 10, 14, 8, 4]);
 
-  // Animate acoustic bars for the dock demo when in 'dictation' or 'edit' state
+  // Animate acoustic bars for the Obsidian Pill dock in the hero & features
   useEffect(() => {
-    if (activeDockState !== 'dictation' && activeDockState !== 'edit') return;
     const interval = setInterval(() => {
-      setBarHeights([
-        Math.floor(Math.random() * 16) + 4,
-        Math.floor(Math.random() * 22) + 6,
-        Math.floor(Math.random() * 26) + 6,
+      setDockBarHeights([
+        Math.floor(Math.random() * 14) + 4,
+        Math.floor(Math.random() * 20) + 6,
+        Math.floor(Math.random() * 24) + 6,
+        Math.floor(Math.random() * 26) + 8,
         Math.floor(Math.random() * 28) + 8,
-        Math.floor(Math.random() * 30) + 8,
-        Math.floor(Math.random() * 28) + 8,
-        Math.floor(Math.random() * 22) + 6,
-        Math.floor(Math.random() * 16) + 4,
+        Math.floor(Math.random() * 26) + 8,
+        Math.floor(Math.random() * 20) + 6,
+        Math.floor(Math.random() * 14) + 4,
         Math.floor(Math.random() * 10) + 4,
       ]);
     }, 90);
     return () => clearInterval(interval);
-  }, [activeDockState]);
-
-  const copyInstallCommand = () => {
-    navigator.clipboard.writeText('git clone https://github.com/HiMoh57/cuboidal-off.git');
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2500);
-  };
+  }, []);
 
   const faqs = [
     {
-      q: "Does Cuboidal work in any Windows application?",
-      a: "Yes. Cuboidal uses native Win32 input injection via virtual keyboard drivers. Whether you are typing in Microsoft Word, Google Docs, Slack, VS Code, Discord, or WhatsApp Desktop, text appears instantly at your blinking cursor without switching windows."
+      q: "Who would this benefit?",
+      a: "Anyone who types extensively: software engineers drafting PRs and documentation, founders composing customer replies, writers capturing raw thoughts, and multilingual communicators who naturally mix Hindi, English, and Hinglish. Cuboidal cuts typing latency to zero."
     },
     {
-      q: "What does 'non-stealing focus' mean?",
-      a: "Most voice apps steal your active window focus when you press their shortcut, which drops your cursor from where you were typing. The Obsidian Pill dock uses native Win32 WS_EX_NOACTIVATE and SW_SHOWNOACTIVATE flags. You can speak, dictate, and trigger rewrites without ever losing your caret."
+      q: "Can it understand how I speak?",
+      a: "Yes. Powered by Sarvam Saaras:v4 and Groq Qwen, Cuboidal natively understands nuanced accents, rapid colloquial phrases, and code-mixed speech (e.g. 'yaar please check karlo PR merge kardi hai'). It automatically strips filler sounds (uh, umm, basically) and delivers clean, punctuated prose."
     },
     {
-      q: "How does The Edit Layer work?",
-      a: "Simply select/highlight any text on your screen and press Alt+Space. Say what you want done—such as 'make this professional', 'translate to Hindi', or 'fix grammar'—and Cuboidal analyzes the selected text and replaces it directly in place."
+      q: "What happens to my voice data?",
+      a: "Your privacy is paramount. Voice audio is processed in memory through encrypted HTTPS connections directly to your dedicated Central India cluster, transcribed, and immediately discarded. We never sell, train, or store raw microphone recordings."
     },
     {
-      q: "Can I customize the global hotkey?",
-      a: "Yes! While Alt+Space is the default, the companion dashboard includes a live interactive hotkey recorder. You can change your trigger key to F8, Ctrl+Shift+D, or any combination without restarting the application."
-    },
-    {
-      q: "Which languages and dialects are supported?",
-      a: "Cuboidal is natively powered by Sarvam AI and Groq Qwen, offering world-class support for English, Hindi, Hinglish (code-mixed Hindi/English), and Marathi, with automatic filler word stripping."
-    },
-    {
-      q: "How do I install Cuboidal on Windows?",
-      a: "Download the standalone Cuboidal-Setup-1.0.0.exe installer. Run the installer, and Cuboidal will launch minimized to your taskbar tray ready to use."
+      q: "Will you support more languages?",
+      a: "Cuboidal currently supports English, Hindi, Hinglish, and Marathi with best-in-class neural precision. Support for Tamil, Telugu, Bengali, Gujarati, and Kannada is actively being benchmarked for the upcoming v1.1 release."
     }
   ];
 
-  const voiceExamples = {
-    english: {
-      spoken: "uhh so basically we need to update the docker image and then deploy it to the railway server by tonight",
-      cleaned: "We need to update the Docker container and deploy it to the Railway production cluster tonight.",
-      editPrompt: "Make this concise for Slack",
-      edited: "Deploying updated Docker build to Railway tonight."
-    },
-    hinglish: {
-      spoken: "yaar please check karlo pull request maine merge kardi hai and backend container run ho raha hai",
-      cleaned: "Please check the pull request. I have merged the changes and the backend container is actively running.",
-      editPrompt: "Convert to formal executive update",
-      edited: "The pull request has been merged and backend container verification is complete."
-    },
-    hindi: {
-      spoken: "कृपया आज शाम तक यह रिपोर्ट पूरी कर लें और टीम को ईमेल भेज दें",
-      cleaned: "कृपया आज शाम तक यह रिपोर्ट पूरी कर लें और टीम को ईमेल भेज दें।",
-      editPrompt: "Translate to English",
-      edited: "Please complete this report by this evening and dispatch the email to the team."
-    },
-    marathi: {
-      spoken: "कृपया नवीन प्रकल्प अहवाल आज संध्याकाळपर्यंत पूर्ण करा",
-      cleaned: "कृपया नवीन प्रकल्प अहवाल आज संध्याकाळपर्यंत पूर्ण करा.",
-      editPrompt: "Translate to English",
-      edited: "Please complete the new project report by this evening."
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-[#f4faff] text-[#0d0d0d] font-inter selection:bg-[#6d1f93] selection:text-white">
+    <div className="min-h-screen bg-white text-[#0d0d0d] font-inter antialiased selection:bg-[#6d1f93] selection:text-white">
+      
+      {/* ============================================================== */}
+      {/* 1. HERO SECTION WITH ATMOSPHERIC COZY DESK BACKGROUND          */}
+      {/* ============================================================== */}
+      <section className="relative min-h-[640px] md:min-h-[720px] bg-[#0c140e] text-white overflow-hidden flex flex-col justify-between">
+        
+        {/* Background Atmosphere Image with Cinematic Vignette Overlay */}
+        <div 
+          className="absolute inset-0 bg-cover bg-center opacity-45 mix-blend-luminosity scale-105"
+          style={{
+            backgroundImage: `url('https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=2200&q=85')`
+          }}
+        />
+        {/* Warm Golden Lamp Glow & Dark Radial Gradient Vignette */}
+        <div className="absolute inset-0 bg-gradient-to-r from-[#08120b] via-[#08120b]/85 to-[#08120b]/40" />
+        <div className="absolute top-0 right-1/4 w-[480px] h-[480px] bg-[#f59e0b]/15 rounded-full blur-[140px] pointer-events-none" />
+        <div className="absolute bottom-0 right-0 w-[600px] h-[400px] bg-[#10b981]/10 rounded-full blur-[160px] pointer-events-none" />
 
-      {/* ============================================================== */}
-      {/* 1. STICKY NAVBAR                                               */}
-      {/* ============================================================== */}
-      <header className="sticky top-0 z-50 backdrop-blur-md bg-[#f4faff]/85 border-b border-[#e4e4e7]/60 transition-all">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        {/* 1.1 TOP NAVIGATION BAR */}
+        <nav className="relative z-20 max-w-7xl mx-auto w-full px-6 lg:px-10 h-20 flex items-center justify-between">
           
           {/* Brand Logo */}
-          <a href="#" className="flex items-center gap-3 group">
-            <div className="w-8 h-8 rounded-lg bg-[#0d0d0d] flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
-              <span className="font-agdasima text-white font-bold text-xl tracking-tighter">C</span>
+          <a href="#" className="flex items-center gap-2.5 group">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#8a2be2] to-[#6d1f93] flex items-center justify-center shadow-md shadow-purple-900/40 group-hover:scale-105 transition-transform">
+              <span className="font-agdasima text-white font-bold text-lg leading-none">C</span>
             </div>
-            <div className="flex flex-col">
-              <span className="font-agdasima text-xl font-bold tracking-tight text-[#0d0d0d] leading-none">
-                CUBOIDAL
-              </span>
-              <span className="text-[9px] font-mono tracking-widest text-[#71717a] uppercase">
-                The Obsidian Voice Layer
-              </span>
-            </div>
+            <span className="font-agdasima text-xl font-bold tracking-tight text-white leading-none">
+              Cuboidal
+            </span>
           </a>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-[#71717a]">
-            <a href="#dock" className="hover:text-[#6d1f93] transition-colors">The Obsidian Pill</a>
-            <a href="#features" className="hover:text-[#6d1f93] transition-colors">Universal Dictation</a>
-            <a href="#edit-layer" className="hover:text-[#6d1f93] transition-colors">The Edit Layer</a>
-            <a href="#dictionary" className="hover:text-[#6d1f93] transition-colors">Custom Vocabulary</a>
-            <a href="#faq" className="hover:text-[#6d1f93] transition-colors">FAQ</a>
-          </nav>
+          {/* Center Nav Links */}
+          <div className="hidden md:flex items-center gap-8 text-xs font-medium text-neutral-300">
+            <a href="#features" className="hover:text-white transition-colors">Features</a>
+            <a href="#how-it-works" className="hover:text-white transition-colors">How it works</a>
+            <a href="#plans" className="hover:text-white transition-colors">Plans</a>
+          </div>
 
-          {/* Right Action Buttons */}
+          {/* Right Action: Lime Pill Download Button */}
           <div className="flex items-center gap-3">
-            <a 
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-xs font-medium text-[#3f3f46] hover:text-[#0d0d0d] hover:bg-white border border-[#e4e4e7] transition-all shadow-xs"
-            >
-              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-              <span>GitHub</span>
-            </a>
-
             <a
               href={DOWNLOAD_EXE_URL}
               download
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-[#6d1f93] hover:bg-[#5a187b] text-white text-xs font-semibold shadow-sm hover:shadow active:scale-98 transition-all"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#d7f06d] hover:bg-[#c9e45e] text-[#0d2a1c] font-semibold text-xs transition-all shadow-md active:scale-98 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download for Windows</span>
-              <span className="hidden lg:inline text-[10px] px-1.5 py-0.5 rounded bg-white/20 font-mono">v1.0.0</span>
+              <Download className="w-3.5 h-3.5 text-[#0d2a1c]" />
+              <span>Download for Windows (11)</span>
             </a>
           </div>
+        </nav>
 
-        </div>
-      </header>
-
-      {/* ============================================================== */}
-      {/* 2. HERO SECTION                                                */}
-      {/* ============================================================== */}
-      <section className="relative pt-16 pb-20 overflow-hidden">
-        {/* Subtle Ambient Brand Glows */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[350px] bg-gradient-to-tr from-[#6d1f93]/15 via-[#ee8434]/10 to-[#008dd5]/10 blur-3xl -z-10 rounded-full pointer-events-none" />
-
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-7">
+        {/* 1.2 HERO CONTENT & FLOATING OBSIDIAN PILL DOCK */}
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-6 lg:px-10 py-12 md:py-20 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           
-          {/* Announce Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#e4e4e7] shadow-xs text-xs font-medium text-[#3f3f46]">
-            <span className="w-2 h-2 rounded-full bg-[#6d1f93] animate-pulse" />
-            <span className="font-semibold text-[#0d0d0d]">Cuboidal V1.0 Released</span>
-            <span className="text-[#a1a1aa]">•</span>
-            <span className="text-[#6d1f93] font-semibold">Standalone Windows Installer Ready</span>
-          </div>
+          {/* Left Hero Column */}
+          <div className="lg:col-span-7 space-y-6">
+            
+            {/* Audio first kicker badge */}
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[11px] text-[#bbf7d0] font-afacad">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#4ade80] animate-pulse" />
+              <span>Audio first typing. And more too.</span>
+            </div>
 
-          {/* Main Headline */}
-          <div className="space-y-3">
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold font-inter tracking-tight text-[#0d0d0d] leading-[1.08]">
-              Think at the speed of thought. <br />
-              <span className="font-editorial italic font-normal text-[#6d1f93]">
-                Speak in your voice.
+            {/* Main Headline */}
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.08]">
+              Cuboidal. Your words, <br />
+              <span className="font-editorial italic font-normal text-[#e8f5e9]">
+                Your Voice.
               </span>
             </h1>
 
-            <p className="max-w-2xl mx-auto text-base sm:text-lg text-[#52525b] font-afacad leading-relaxed pt-2">
-              The ultra-minimalist, focus-preserving voice operating layer for Windows.
-              Universal multilingual dictation, in-place AI text rewrites, and 0ms focus loss across any application.
+            {/* Subtitle */}
+            <p className="font-afacad text-base sm:text-lg text-neutral-300 max-w-xl leading-relaxed">
+              Turn your thoughts into beautifully crafted words. Just speak in your desired language, Cuboidal takes care of the rest.
             </p>
+
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center gap-3.5 pt-2">
+              <a
+                href={DOWNLOAD_EXE_URL}
+                download
+                className="inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-[#6d1f93] hover:bg-[#5b177c] text-white font-semibold text-xs shadow-lg shadow-purple-900/40 transition-all active:scale-98 cursor-pointer group"
+              >
+                <Laptop className="w-4 h-4 text-white" />
+                <span>Download for Windows (11)</span>
+              </a>
+
+              <a
+                href="#how-it-works"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/20 text-white font-medium text-xs transition-all active:scale-98 cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 fill-white text-white" />
+                <span>See how it works</span>
+              </a>
+            </div>
+
+            {/* Microcopy note */}
+            <div className="pt-2">
+              <span className="text-[11px] text-neutral-400 font-afacad">
+                Available on Windows 10 & 11 (64-bit) • Powered by Central India Azure Edge
+              </span>
+            </div>
           </div>
 
-          {/* Call to Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-            <a
-              href={DOWNLOAD_EXE_URL}
-              download
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-7 py-3.5 rounded-[12px] bg-[#0d0d0d] hover:bg-neutral-800 text-white font-medium text-sm shadow-md hover:shadow-lg transition-all active:scale-98 cursor-pointer group"
-            >
-              <Monitor className="w-4 h-4 text-[#ee8434]" />
-              <div className="text-left">
-                <div className="font-semibold text-sm">Download for Windows</div>
-                <div className="text-[10px] text-neutral-400 font-mono">Cuboidal-Setup-1.0.2.exe (90 MB)</div>
+          {/* Right Hero Column: The Floating Obsidian Pill Dock */}
+          <div className="lg:col-span-5 flex flex-col items-center justify-end relative h-full min-h-[220px] lg:min-h-[300px]">
+            
+            {/* The Floating Obsidian Pill with Harmonic Waveform */}
+            <div className="relative group cursor-pointer animate-in fade-in duration-1000">
+              
+              {/* Pill Halo Glow */}
+              <div className="absolute -inset-2 bg-gradient-to-r from-purple-500/20 to-emerald-500/20 rounded-full blur-xl opacity-60 group-hover:opacity-100 transition-opacity" />
+
+              {/* Obsidian Pill Body (Strictly 36px Height, Pure Black) */}
+              <div className="relative h-[36px] w-[110px] rounded-full bg-[#000000] border border-white/20 flex items-center justify-center px-3.5 shadow-2xl transition-all duration-300 group-hover:border-white/40">
+                <div className="flex items-center gap-[2px] h-[22px]">
+                  {dockBarHeights.map((h, i) => (
+                    <div 
+                      key={i} 
+                      className="w-[2.5px] rounded-full bg-white transition-all duration-75"
+                      style={{ height: `${h}px` }}
+                    />
+                  ))}
+                </div>
               </div>
-              <Download className="w-4 h-4 text-white/80 group-hover:translate-y-0.5 transition-transform ml-2" />
-            </a>
 
-            <a
-              href="https://github.com/HiMoh57/cuboidal-releases/releases/tag/v1.0.2"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-[12px] bg-white border border-[#e4e4e7] hover:border-[#6d1f93]/40 text-[#0d0d0d] font-medium text-xs shadow-xs hover:bg-neutral-50 transition-all cursor-pointer"
-            >
-              <ExternalLink className="w-3.5 h-3.5 text-[#6d1f93]" />
-              <span>Release Notes & Checksums</span>
-            </a>
+              {/* Ambient Label underneath */}
+              <div className="text-center mt-3">
+                <span className="text-[10px] font-mono tracking-widest uppercase text-white/50">
+                  The Obsidian Pill
+                </span>
+              </div>
+            </div>
+
           </div>
 
-          {/* Hotkey Indicator Badge */}
-          <div className="inline-flex items-center gap-2 text-xs text-[#71717a] font-afacad pt-1">
-            <span>Global Trigger Hotkey:</span>
-            <kbd className="px-2 py-0.5 rounded-[6px] bg-white border border-[#e4e4e7] text-[#0d0d0d] font-mono font-semibold text-[11px] shadow-xs">
-              Alt + Space
-            </kbd>
-            <span className="text-[11px] text-[#a1a1aa]">(Customizable to any key in Settings)</span>
+        </div>
+
+      </section>
+
+
+      {/* ============================================================== */}
+      {/* 2. INTEGRATION RIBBON ("Works where you work")                  */}
+      {/* ============================================================== */}
+      <section className="bg-white border-b border-[#e4e4e7] py-6">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 flex flex-wrap items-center justify-between gap-6">
+          
+          <div className="text-xs font-semibold uppercase tracking-wider text-[#71717a] font-mono">
+            Works where you work
+          </div>
+
+          <div className="flex flex-wrap items-center gap-8 md:gap-12 text-xs font-medium text-[#52525b]">
+            
+            <div className="flex items-center gap-2 group">
+              <MessageSquare className="w-4 h-4 text-[#e01e5a] group-hover:scale-110 transition-transform" />
+              <span className="font-semibold text-[#0d0d0d]">Slack</span>
+            </div>
+
+            <div className="flex items-center gap-2 group">
+              <Mail className="w-4 h-4 text-[#ea4335] group-hover:scale-110 transition-transform" />
+              <span className="font-semibold text-[#0d0d0d]">Gmail</span>
+            </div>
+
+            <div className="flex items-center gap-2 group">
+              <Bookmark className="w-4 h-4 text-[#000000] group-hover:scale-110 transition-transform" />
+              <span className="font-semibold text-[#0d0d0d]">Notion</span>
+            </div>
+
+            <div className="flex items-center gap-2 group">
+              <FileText className="w-4 h-4 text-[#f59e0b] group-hover:scale-110 transition-transform" />
+              <span className="font-semibold text-[#0d0d0d]">Notes</span>
+            </div>
+
+            <div className="flex items-center gap-2 group">
+              <Globe className="w-4 h-4 text-[#6d1f93] group-hover:scale-110 transition-transform" />
+              <span className="font-semibold text-[#0d0d0d]">Everywhere</span>
+            </div>
+
           </div>
 
         </div>
       </section>
 
+
       {/* ============================================================== */}
-      {/* 3. INTERACTIVE OBSIDIAN PILL DOCK PLAYGROUND                   */}
+      {/* 3. THREE-CARD SHOWCASE ("Your ideas move fast...")             */}
       {/* ============================================================== */}
-      <section id="dock" className="py-16 bg-white border-y border-[#e4e4e7]/70">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      <section id="features" className="py-20 md:py-28 bg-[#fafafa]">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 space-y-14">
           
-          <div className="text-center max-w-2xl mx-auto space-y-2 mb-10">
-            <div className="text-xs font-mono font-semibold uppercase tracking-widest text-[#6d1f93]">
-              The Core Signature Element
+          {/* Section Header: 2 Columns */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-end justify-between">
+            <div className="md:col-span-7">
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-[#0d0d0d] leading-[1.15]">
+                Your ideas move fast. <br />
+                Your words should, too.
+              </h2>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-bold font-inter tracking-tight text-[#0d0d0d]">
-              The Obsidian Pill
-            </h2>
-            <p className="text-sm text-[#71717a] font-afacad">
-              An unobtrusive 36px floating capsule designed to preserve your deepest focus. Fluidly morphs across 5 states without stealing keyboard focus from your active apps.
-            </p>
+            <div className="md:col-span-5 md:text-right">
+              <p className="font-afacad text-sm md:text-base text-[#71717a] max-w-md ml-auto leading-relaxed">
+                From quick thought to your next big idea. Cuboidal takes care of it effortlessly so you can focus on writing better.
+              </p>
+            </div>
           </div>
 
-          {/* Interactive State Selector Tabs */}
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
-            {(['idle', 'dictation', 'edit', 'processing', 'success'] as DockState[]).map((state) => (
-              <button
-                key={state}
-                onClick={() => setActiveDockState(state)}
-                className={`px-3.5 py-1.5 rounded-[10px] text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
-                  activeDockState === state
-                    ? 'bg-[#0d0d0d] text-white shadow-xs'
-                    : 'bg-neutral-100 text-[#71717a] hover:bg-neutral-200 hover:text-[#0d0d0d]'
-                }`}
-              >
-                {state === 'idle' && '1. Idle Dot'}
-                {state === 'dictation' && '2. Dictation Waveform'}
-                {state === 'edit' && '3. The Edit Layer'}
-                {state === 'processing' && '4. Processing'}
-                {state === 'success' && '5. Success Checked'}
-              </button>
-            ))}
-          </div>
-
-          {/* Desktop Preview Canvas */}
-          <div className="relative rounded-[20px] bg-gradient-to-b from-[#141416] to-[#0a0a0c] p-8 sm:p-14 text-white overflow-hidden shadow-2xl border border-white/10 flex flex-col items-center justify-center min-h-[320px]">
+          {/* 3 Distinctly Tinted Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             
-            {/* Desktop Mockup Grid Background */}
-            <div className="absolute inset-0 bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
-
-            {/* The Actual Obsidian Pill Dock Component Simulation */}
-            <div className="relative z-10 transition-all duration-300 ease-out">
-              {/* Dynamic Width & State Based Rendering */}
-              <div 
-                className={`h-[36px] bg-[#000000] rounded-full flex items-center justify-center px-3 shadow-2xl border border-white/15 transition-all duration-300 ease-out select-none ${
-                  activeDockState === 'idle' ? 'w-[72px]' :
-                  activeDockState === 'dictation' ? 'w-[98px]' :
-                  activeDockState === 'edit' ? 'w-[122px]' :
-                  activeDockState === 'processing' ? 'w-[72px]' : 'w-[72px]'
-                }`}
-              >
-                {/* 1. IDLE STATE: Breathing Core Dot */}
-                {activeDockState === 'idle' && (
-                  <div className="w-2.5 h-2.5 rounded-full bg-violet-400 animate-pulse shadow-[0_0_8px_rgba(167,139,250,0.8)]" />
-                )}
-
-                {/* 2. DICTATION STATE: 9 Harmonic Acoustic Bars */}
-                {activeDockState === 'dictation' && (
-                  <div className="flex items-center gap-[3px] h-full justify-center">
-                    {barHeights.map((h, i) => (
-                      <span
-                        key={i}
-                        className="w-[2.5px] rounded-full bg-white transition-all duration-75"
-                        style={{ height: `${h}px` }}
-                      />
-                    ))}
+            {/* Card 1: Mint / Sage Tint */}
+            <div className="bg-[#edf6f0] border border-[#d6ecdc] rounded-[24px] p-7 flex flex-col justify-between hover:shadow-md transition-all duration-300 group">
+              
+              {/* Graphic Mockup Box */}
+              <div className="bg-white rounded-[16px] p-5 shadow-xs border border-[#e4e4e7]/70 min-h-[170px] flex flex-col justify-between relative overflow-hidden">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-mono text-[#71717a] uppercase tracking-wider">Document (Alt+Space)</span>
+                    <span className="w-2 h-2 rounded-full bg-[#4ade80]" />
                   </div>
-                )}
+                  <p className="text-xs text-[#0d0d0d] font-afacad leading-relaxed pt-1">
+                    "Deploy the updated backend to Central India Azure cluster and verify sub-100ms response time..."
+                  </p>
+                </div>
 
-                {/* 3. EDIT LAYER STATE: Sparkles + Mini Waveform */}
-                {activeDockState === 'edit' && (
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
-                    <div className="flex items-center gap-[2.5px]">
-                      {barHeights.slice(0, 6).map((h, i) => (
-                        <span
-                          key={i}
-                          className="w-[2px] rounded-full bg-amber-200 transition-all duration-75"
-                          style={{ height: `${Math.min(h, 18)}px` }}
+                {/* Floating Obsidian Pill Simulation */}
+                <div className="flex items-center justify-center pt-3">
+                  <div className="h-[28px] w-[86px] rounded-full bg-[#000000] flex items-center justify-center px-3 shadow-md">
+                    <div className="flex items-center gap-[2px] h-[16px]">
+                      {dockBarHeights.slice(0, 7).map((h, i) => (
+                        <div 
+                          key={i} 
+                          className="w-[2px] rounded-full bg-white transition-all duration-75"
+                          style={{ height: `${Math.min(14, h)}px` }}
                         />
                       ))}
                     </div>
                   </div>
-                )}
-
-                {/* 4. PROCESSING STATE: Minimal Spinner */}
-                {activeDockState === 'processing' && (
-                  <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                )}
-
-                {/* 5. SUCCESS STATE: Emerald Checkmark */}
-                {activeDockState === 'success' && (
-                  <Check className="w-4 h-4 text-emerald-400 animate-in zoom-in-75 duration-200" />
-                )}
+                </div>
               </div>
+
+              {/* Title & Copy */}
+              <div className="pt-6 space-y-2">
+                <h3 className="font-inter font-bold text-lg text-[#0d0d0d]">
+                  Talk. Don't type.
+                </h3>
+                <p className="font-afacad text-xs text-[#52525b] leading-relaxed">
+                  Your thoughts flow 3x faster than your hands can type. Dictate naturally with full nuance, tone, and slang in Hinglish, Hindi, English, and more.
+                </p>
+              </div>
+
+              {/* Arrow Pill Button */}
+              <div className="pt-5 flex justify-end">
+                <div className="w-8 h-8 rounded-full bg-white border border-[#d6ecdc] flex items-center justify-center text-[#2d5a3c] shadow-xs group-hover:translate-x-1 transition-transform">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </div>
+
             </div>
 
-            {/* Explanatory Caption */}
-            <div className="mt-8 text-center text-xs font-mono text-neutral-400 space-y-1">
-              <div className="text-white font-semibold">
-                {activeDockState === 'idle' && 'STATE 1: IDLE SLEEP • Passive breathing dot waiting for Alt+Space'}
-                {activeDockState === 'dictation' && 'STATE 2: UNIVERSAL DICTATION • Real-time RMS harmonic audio waveform'}
-                {activeDockState === 'edit' && 'STATE 3: THE EDIT LAYER • Spoken AI rewrite on highlighted text'}
-                {activeDockState === 'processing' && 'STATE 4: PROCESSING • Fast neural LLM structuring (<800ms)'}
-                {activeDockState === 'success' && 'STATE 5: SUCCESS • Injected directly at cursor via Win32 Ctrl+V'}
+            {/* Card 2: Lavender / Purple Tint */}
+            <div className="bg-[#f5eff9] border border-[#e8dcf0] rounded-[24px] p-7 flex flex-col justify-between hover:shadow-md transition-all duration-300 group">
+              
+              {/* Graphic Mockup Box */}
+              <div className="bg-white rounded-[16px] p-5 shadow-xs border border-[#e4e4e7]/70 min-h-[170px] flex flex-col justify-between relative overflow-hidden">
+                <div className="space-y-1.5">
+                  <div className="inline-block px-2 py-0.5 rounded bg-purple-50 text-[10px] font-mono text-[#6d1f93] font-semibold">
+                    The Edit Layer
+                  </div>
+                  <p className="text-xs text-[#71717a] font-afacad line-through">
+                    "Hey bro check this whenever free"
+                  </p>
+                  <p className="text-xs text-[#0d0d0d] font-afacad font-medium">
+                    "Please review the PR at your earliest convenience."
+                  </p>
+                </div>
+
+                {/* Floating Transform Prompt */}
+                <div className="bg-[#fcfaff] border border-[#6d1f93]/25 rounded-full px-3 py-1 flex items-center justify-between text-[11px] shadow-xs">
+                  <span className="flex items-center gap-1.5 text-[#6d1f93] font-medium font-afacad">
+                    <Sparkles className="w-3 h-3 text-[#6d1f93]" />
+                    <span>Make it professional</span>
+                  </span>
+                  <Check className="w-3.5 h-3.5 text-[#6d1f93] stroke-[2.5]" />
+                </div>
               </div>
-              <div className="text-[11px] text-neutral-500">
-                Fixed 36px Height • Pure #000000 Obsidian • Native Windows Zero-Activation Flag
+
+              {/* Title & Copy */}
+              <div className="pt-6 space-y-2">
+                <h3 className="font-inter font-bold text-lg text-[#0d0d0d]">
+                  Say what needs to change.
+                </h3>
+                <p className="font-afacad text-xs text-[#52525b] leading-relaxed">
+                  Highlight any text. Tell Cuboidal what to fix or refine. It rewrites your words right into your document with flawless grammar or translates them on the fly.
+                </p>
               </div>
+
+              {/* Arrow Pill Button */}
+              <div className="pt-5 flex justify-end">
+                <div className="w-8 h-8 rounded-full bg-white border border-[#e8dcf0] flex items-center justify-center text-[#6d1f93] shadow-xs group-hover:translate-x-1 transition-transform">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </div>
+
+            </div>
+
+            {/* Card 3: Warm Peach / Sand Tint */}
+            <div className="bg-[#fdf2e9] border border-[#f5ded0] rounded-[24px] p-7 flex flex-col justify-between hover:shadow-md transition-all duration-300 group">
+              
+              {/* Graphic Mockup Box */}
+              <div className="bg-white rounded-[16px] p-5 shadow-xs border border-[#e4e4e7]/70 min-h-[170px] flex flex-col justify-between relative overflow-hidden">
+                <div className="space-y-2">
+                  <span className="text-[10px] font-mono text-[#9c5123] uppercase tracking-wider font-semibold">
+                    Structured Action Items
+                  </span>
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center gap-2 text-xs font-afacad text-[#0d0d0d]">
+                      <div className="w-3.5 h-3.5 rounded bg-emerald-100 flex items-center justify-center text-emerald-700">
+                        <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      </div>
+                      <span>Deploy v1.0.2 to Central India</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs font-afacad text-[#0d0d0d]">
+                      <div className="w-3.5 h-3.5 rounded bg-emerald-100 flex items-center justify-center text-emerald-700">
+                        <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      </div>
+                      <span>Verify zero-latency audio pipe</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs font-afacad text-[#0d0d0d]">
+                      <div className="w-3.5 h-3.5 rounded bg-neutral-100 flex items-center justify-center text-neutral-400">
+                        <div className="w-1.5 h-1.5 rounded-full bg-neutral-300" />
+                      </div>
+                      <span>Onboard beta waitlist cohort</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Title & Copy */}
+              <div className="pt-6 space-y-2">
+                <h3 className="font-inter font-bold text-lg text-[#0d0d0d]">
+                  Say it. Consider it done.
+                </h3>
+                <p className="font-afacad text-xs text-[#52525b] leading-relaxed">
+                  Give your voice a higher purpose. Summarize long meetings, verbal brainstorms, or voice memos directly into clean bullet points in any app.
+                </p>
+              </div>
+
+              {/* Arrow Pill Button */}
+              <div className="pt-5 flex justify-end">
+                <div className="w-8 h-8 rounded-full bg-white border border-[#f5ded0] flex items-center justify-center text-[#9c5123] shadow-xs group-hover:translate-x-1 transition-transform">
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </div>
+
             </div>
 
           </div>
@@ -365,321 +424,387 @@ export default function App() {
         </div>
       </section>
 
-      {/* ============================================================== */}
-      {/* 4. LIVE MULTILINGUAL DICTATION & EDIT DEMO                     */}
-      {/* ============================================================== */}
-      <section id="features" className="py-20 max-w-6xl mx-auto px-4 sm:px-6">
-        
-        <div className="text-center max-w-3xl mx-auto space-y-3 mb-12">
-          <div className="text-xs font-mono font-semibold uppercase tracking-widest text-[#ee8434]">
-            Multilingual Neural STT & LLM
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-bold font-inter tracking-tight text-[#0d0d0d]">
-            Speak naturally. Cuboidal formats flawlessly.
-          </h2>
-          <p className="text-base text-[#71717a] font-afacad">
-            Powered by Sarvam AI Saaras:v4 and Groq Qwen. Speak with pauses, filler sounds, or code-mixed vernacular—Cuboidal produces publishable prose.
-          </p>
-        </div>
 
-        {/* Language Tabs */}
-        <div className="flex justify-center gap-2 mb-8">
-          {(['hinglish', 'english', 'hindi', 'marathi'] as const).map((lang) => (
-            <button
-              key={lang}
-              onClick={() => setActiveLangTab(lang)}
-              className={`px-4 py-2 rounded-[10px] text-xs font-semibold capitalize transition-all cursor-pointer ${
-                activeLangTab === lang
-                  ? 'bg-[#6d1f93] text-white shadow-xs'
-                  : 'bg-white border border-[#e4e4e7] text-[#71717a] hover:text-[#0d0d0d]'
-              }`}
-            >
-              {lang}
-            </button>
-          ))}
-        </div>
-
-        {/* Before vs After Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {/* ============================================================== */}
+      {/* 4. HOTKEY HARDWARE SECTION ("A small key. A big shift.")       */}
+      {/* ============================================================== */}
+      <section id="how-it-works" className="py-20 md:py-28 bg-[#edf5ef] border-y border-[#d6ecdc]/70">
+        <div className="max-w-7xl mx-auto px-6 lg:px-10 space-y-16">
           
-          {/* Card 1: What You Speak */}
-          <div className="rounded-[20px] bg-white border border-[#e4e4e7] p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#e4e4e7] pb-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#71717a]">
-                <Mic className="w-4 h-4 text-[#ee8434]" />
-                <span>WHAT YOU SAY (RAW VOICE)</span>
-              </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-neutral-100 text-[#71717a]">
-                Speech-to-Text
-              </span>
-            </div>
-
-            <div className="p-4 rounded-[12px] bg-neutral-50 border border-neutral-100 text-sm font-afacad text-[#52525b] italic min-h-[90px]">
-              "{voiceExamples[activeLangTab].spoken}"
-            </div>
-
-            <div className="text-xs text-[#a1a1aa] flex items-center gap-1.5 font-afacad">
-              <Zap className="w-3.5 h-3.5 text-amber-500" />
-              <span>Strips filler words ("uhh", "yaar", "basically"), detects punctuation, and capitalizes automatically.</span>
-            </div>
-          </div>
-
-          {/* Card 2: What Appears at Cursor */}
-          <div className="rounded-[20px] bg-white border border-[#6d1f93]/30 p-6 shadow-md space-y-4 ring-1 ring-[#6d1f93]/10">
-            <div className="flex items-center justify-between border-b border-[#e4e4e7] pb-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#6d1f93]">
-                <Keyboard className="w-4 h-4 text-[#6d1f93]" />
-                <span>WHAT CUBOIDAL TYPES AT YOUR CURSOR</span>
-              </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#6d1f93]/10 text-[#6d1f93] font-semibold">
-                Instant Win32 Injection
-              </span>
-            </div>
-
-            <div className="p-4 rounded-[12px] bg-[#fcf9ff] border border-[#6d1f93]/20 text-sm font-inter text-[#0d0d0d] font-medium min-h-[90px]">
-              {voiceExamples[activeLangTab].cleaned}
-            </div>
-
-            <div className="text-xs text-[#71717a] flex items-center justify-between font-afacad">
-              <span className="text-emerald-700 font-semibold">✓ Injected in &lt; 850ms</span>
-              <span className="text-[11px] font-mono text-[#a1a1aa]">0ms focus stealing</span>
-            </div>
-          </div>
-
-        </div>
-
-      </section>
-
-      {/* ============================================================== */}
-      {/* 5. THE EDIT LAYER                                              */}
-      {/* ============================================================== */}
-      <section id="edit-layer" className="py-20 bg-gradient-to-b from-white to-[#f4faff] border-t border-[#e4e4e7]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          
+          {/* Top Row: Description & 3D Floating Keycap */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             
             {/* Left Copy */}
-            <div className="lg:col-span-5 space-y-6">
-              <div className="text-xs font-mono font-semibold uppercase tracking-widest text-[#6d1f93]">
-                The Edit Layer
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-bold font-inter tracking-tight text-[#0d0d0d] leading-tight">
-                Highlight text. <br />
-                <span className="font-editorial italic font-normal text-[#6d1f93]">
-                  Speak your change.
+            <div className="lg:col-span-7 space-y-5">
+              <span className="text-xs font-mono font-semibold uppercase tracking-wider text-emerald-800">
+                MEET YOUR NEW HOTKEY
+              </span>
+
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-[#0d0d0d] leading-[1.12]">
+                A small key. <br />
+                <span className="font-editorial italic font-normal text-emerald-900">
+                  A big shift.
                 </span>
               </h2>
-              <p className="text-sm sm:text-base text-[#52525b] font-afacad leading-relaxed">
-                No need to copy, switch to ChatGPT in your browser, paste, prompt, copy again, and switch back.
+
+              <p className="font-afacad text-base sm:text-lg text-[#52525b] max-w-lg leading-relaxed">
+                No special hardware. No complicated setups. Just a single key combo that works instantly across every single Windows application.
               </p>
-              <div className="space-y-3 font-afacad text-sm text-[#3f3f46]">
-                <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-[#6d1f93] text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">1</span>
-                  <span>Highlight any text in any document or conversation</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-[#6d1f93] text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">2</span>
-                  <span>Press <kbd className="px-1.5 py-0.5 bg-neutral-100 border text-[11px] font-mono rounded">Alt+Space</kbd> and speak ("Make this concise", "Translate to Marathi")</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-[#6d1f93] text-white flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">3</span>
-                  <span>Cuboidal immediately transforms and replaces your selection in place</span>
-                </div>
+
+              <div className="pt-2">
+                <a
+                  href="#plans"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white border border-[#d6ecdc] text-xs font-semibold text-[#0d0d0d] hover:bg-neutral-50 shadow-xs transition-all active:scale-98"
+                >
+                  <span>See the hotkey in action</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-emerald-700" />
+                </a>
               </div>
             </div>
 
-            {/* Right Interactive Mockup */}
-            <div className="lg:col-span-7 rounded-[20px] bg-white border border-[#e4e4e7] p-7 shadow-lg space-y-5">
-              <div className="flex items-center justify-between text-xs border-b border-[#e4e4e7] pb-3">
-                <span className="font-semibold text-[#0d0d0d]">Live Transformation Simulator</span>
-                <span className="text-[#6d1f93] font-mono text-[11px]">Prompt: "{voiceExamples[activeLangTab].editPrompt}"</span>
-              </div>
+            {/* Right: Floating 3D Keycap Graphic */}
+            <div className="lg:col-span-5 flex items-center justify-center">
+              <div className="relative group">
+                
+                {/* Keycap Glow Aura */}
+                <div className="absolute -inset-4 bg-emerald-200/50 rounded-full blur-2xl opacity-70 group-hover:opacity-100 transition-opacity" />
 
-              <div className="space-y-2">
-                <div className="text-[11px] font-mono text-[#71717a] uppercase">Original Selection:</div>
-                <div className="p-3.5 rounded-[10px] bg-neutral-100 text-xs text-[#52525b] font-inter border border-neutral-200">
-                  {voiceExamples[activeLangTab].cleaned}
-                </div>
-              </div>
+                {/* 3D Realistic Keycap Card */}
+                <div className="relative w-44 h-44 rounded-[28px] bg-gradient-to-b from-white to-neutral-100 border border-white/80 shadow-[0_20px_40px_rgba(0,0,0,0.08),0_4px_12px_rgba(0,0,0,0.05),inset_0_-4px_6px_rgba(0,0,0,0.06)] flex flex-col items-center justify-center p-6 transition-transform group-hover:scale-105 duration-300">
+                  
+                  {/* Key engraving */}
+                  <div className="flex flex-col items-center justify-center space-y-1">
+                    <span className="font-mono font-bold text-2xl tracking-tight text-[#0d0d0d]">
+                      Alt + Space
+                    </span>
+                    <span className="text-[10px] font-mono text-[#71717a] uppercase tracking-wider">
+                      Universal Trigger
+                    </span>
+                  </div>
 
-              <div className="flex items-center justify-center py-1">
-                <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-[#6d1f93]/10 text-[#6d1f93] text-xs font-semibold">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>The Edit Layer transforms in-place</span>
+                  {/* Sleek Floating Cursor */}
+                  <div className="absolute bottom-4 right-4 translate-x-2 translate-y-2">
+                    <svg className="w-7 h-7 text-[#0d0d0d] drop-shadow-md" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M3 3l7 18 3-7 7-3L3 3z" />
+                    </svg>
+                  </div>
                 </div>
-              </div>
 
-              <div className="space-y-2">
-                <div className="text-[11px] font-mono text-emerald-700 uppercase font-semibold">In-Place Replacement:</div>
-                <div className="p-3.5 rounded-[10px] bg-emerald-50 text-xs text-emerald-950 font-inter font-medium border border-emerald-200">
-                  {voiceExamples[activeLangTab].edited}
-                </div>
               </div>
             </div>
 
           </div>
 
-        </div>
-      </section>
-
-      {/* ============================================================== */}
-      {/* 6. PERSONAL DICTIONARY & COMPANION DASHBOARD                   */}
-      {/* ============================================================== */}
-      <section id="dictionary" className="py-20 max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-3xl mx-auto space-y-3 mb-12">
-          <div className="text-xs font-mono font-semibold uppercase tracking-widest text-[#008dd5]">
-            Custom Vocabulary Engine
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-bold font-inter tracking-tight text-[#0d0d0d]">
-            Cuboidal writes the way you do.
-          </h2>
-          <p className="text-base text-[#71717a] font-afacad">
-            Add internal company acronyms, client names, technical terminology, and specialized jargon. Cuboidal injects your vocabulary dynamically into the AI prompts.
-          </p>
-        </div>
-
-        {/* Dashboard Banner Showcase */}
-        <div className="rounded-[20px] bg-white border border-[#e4e4e7] p-4 sm:p-6 shadow-xl overflow-hidden">
-          <img 
-            src={REMOTE_DICTIONARY_BANNER} 
-            alt="Cuboidal Custom Dictionary"
-            className="w-full h-auto rounded-[12px] border border-[#e4e4e7]"
-          />
-        </div>
-      </section>
-
-      {/* ============================================================== */}
-      {/* 7. PRODUCTIVITY METRICS                                        */}
-      {/* ============================================================== */}
-      <section className="py-16 bg-[#0d0d0d] text-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+          {/* Bottom Row: 3 Step Numbered Guide */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-6 border-t border-[#d6ecdc]">
             
-            <div className="space-y-1">
-              <div className="text-4xl sm:text-5xl font-extrabold font-inter text-[#ee8434]">73%</div>
-              <div className="text-xs text-neutral-400 font-afacad">Time Saved on Drafting</div>
+            <div className="space-y-2">
+              <div className="font-mono text-sm font-bold text-emerald-800">
+                01
+              </div>
+              <h4 className="font-inter font-bold text-base text-[#0d0d0d]">
+                Pick a key
+              </h4>
+              <p className="font-afacad text-xs text-[#52525b] leading-relaxed">
+                Choose your preferred global shortcut in Settings. Alt+Space is default, but F8 or any key combination works natively.
+              </p>
             </div>
 
-            <div className="space-y-1">
-              <div className="text-4xl sm:text-5xl font-extrabold font-inter text-white">3.2x</div>
-              <div className="text-xs text-neutral-400 font-afacad">Faster than Keyboard Typing</div>
+            <div className="space-y-2">
+              <div className="font-mono text-sm font-bold text-emerald-800">
+                02
+              </div>
+              <h4 className="font-inter font-bold text-base text-[#0d0d0d]">
+                Say your thing
+              </h4>
+              <p className="font-afacad text-xs text-[#52525b] leading-relaxed">
+                Speak naturally without robotic pauses or cadence. Hindi, English, Hinglish, Marathi—Cuboidal understands code-switching seamlessly.
+              </p>
             </div>
 
-            <div className="space-y-1">
-              <div className="text-4xl sm:text-5xl font-extrabold font-inter text-[#008dd5]">0ms</div>
-              <div className="text-xs text-neutral-400 font-afacad">Windows Focus Interruption</div>
-            </div>
-
-            <div className="space-y-1">
-              <div className="text-4xl sm:text-5xl font-extrabold font-inter text-[#a855f7]">4+</div>
-              <div className="text-xs text-neutral-400 font-afacad">Languages & Vernacular Dialects</div>
+            <div className="space-y-2">
+              <div className="font-mono text-sm font-bold text-emerald-800">
+                03
+              </div>
+              <h4 className="font-inter font-bold text-base text-[#0d0d0d]">
+                Let it flow
+              </h4>
+              <p className="font-afacad text-xs text-[#52525b] leading-relaxed">
+                Text appears at your active cursor in milliseconds with native Win32 non-stealing focus retention.
+              </p>
             </div>
 
           </div>
+
         </div>
       </section>
 
-      {/* ============================================================== */}
-      {/* 8. PIONEER EARLY ACCESS OFFER                                  */}
-      {/* ============================================================== */}
-      <section className="py-20 max-w-4xl mx-auto px-4 sm:px-6">
-        <div className="rounded-[20px] bg-gradient-to-tr from-[#6d1f93] to-[#481263] text-white p-8 sm:p-12 shadow-2xl relative overflow-hidden text-center space-y-6">
-          
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-xs font-medium backdrop-blur-xs">
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>Pioneer Early Adopter Tier</span>
-          </div>
 
-          <div className="space-y-2">
-            <h2 className="text-3xl sm:text-4xl font-bold font-inter tracking-tight">
-              Get Pro Access Free for the First 100 Pioneers
+      {/* ============================================================== */}
+      {/* 5. PRICING & PLANS ("Find your flow.")                         */}
+      {/* ============================================================== */}
+      <section id="plans" className="py-20 md:py-28 bg-white">
+        <div className="max-w-5xl mx-auto px-6 lg:px-10 space-y-14">
+          
+          {/* Section Header */}
+          <div className="text-center space-y-3 max-w-xl mx-auto">
+            <span className="text-xs font-mono font-semibold uppercase tracking-wider text-[#71717a]">
+              A PLAN MADE FOR HOW YOU WORK BEST
+            </span>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-[#0d0d0d]">
+              Find your flow.
             </h2>
-            <p className="max-w-xl mx-auto text-sm sm:text-base text-white/80 font-afacad leading-relaxed">
-              Every free account comes with 2,000 words per month. Early pioneers who download today receive a welcome code for full lifetime access.
+            <p className="font-afacad text-sm md:text-base text-[#71717a]">
+              A specially designed tier for you and those who are on the run.
             </p>
           </div>
 
+          {/* 2 Plan Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+            
+            {/* Card 1: Personal (Clean White) */}
+            <div className="rounded-[24px] border border-[#e4e4e7] p-8 flex flex-col justify-between hover:shadow-lg transition-all duration-300">
+              <div className="space-y-6">
+                
+                <div className="space-y-1">
+                  <span className="text-[10px] font-mono font-semibold text-[#71717a] uppercase tracking-wider">
+                    FREE FOR EARLY ACCESS
+                  </span>
+                  <h3 className="text-2xl font-bold text-[#0d0d0d]">Personal</h3>
+                  <p className="text-xs font-afacad text-[#71717a]">One account with all everyday features.</p>
+                </div>
+
+                <div className="py-2">
+                  <div className="text-3xl font-bold text-[#0d0d0d] tracking-tight">
+                    Coming soon
+                  </div>
+                  <span className="text-[11px] text-[#71717a] font-afacad">Free during early beta period</span>
+                </div>
+
+                <div className="space-y-3 pt-2 border-t border-[#f4f4f5]">
+                  <div className="flex items-center gap-2.5 text-xs text-[#3f3f46]">
+                    <Check className="w-4 h-4 text-emerald-600 shrink-0 stroke-[2.5]" />
+                    <span>Full speech & multilingual dictation</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 text-xs text-[#3f3f46]">
+                    <Check className="w-4 h-4 text-emerald-600 shrink-0 stroke-[2.5]" />
+                    <span>Universal hotkey binding (Alt+Space)</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 text-xs text-[#3f3f46]">
+                    <Check className="w-4 h-4 text-emerald-600 shrink-0 stroke-[2.5]" />
+                    <span>Top priority memory availability</span>
+                  </div>
+                </div>
+
+              </div>
+
+              <div className="pt-8">
+                <a
+                  href={DOWNLOAD_EXE_URL}
+                  download
+                  className="w-full inline-flex items-center justify-between px-5 py-3 rounded-full border border-[#e4e4e7] text-xs font-semibold text-[#0d0d0d] hover:bg-neutral-50 transition-all shadow-xs"
+                >
+                  <span>Explore features</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#71717a]" />
+                </a>
+              </div>
+            </div>
+
+            {/* Card 2: Teams (Soft Green Tint - Featured) */}
+            <div className="rounded-[24px] bg-[#dcefe3] border border-[#c1e2cc] p-8 flex flex-col justify-between hover:shadow-xl transition-all duration-300 relative">
+              
+              <div className="space-y-6">
+                
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono font-semibold text-emerald-900 uppercase tracking-wider">
+                    FEATURED TIER
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-800 text-white font-mono text-[9px] font-semibold uppercase tracking-wider">
+                    Early Access
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <h3 className="text-2xl font-bold text-[#0d0d0d]">Teams</h3>
+                  <p className="text-xs font-afacad text-emerald-900/80">Collaborate with custom team vocabulary.</p>
+                </div>
+
+                <div className="py-2">
+                  <div className="text-3xl font-bold text-[#0d0d0d] tracking-tight">
+                    Let's build it
+                  </div>
+                  <span className="text-[11px] text-emerald-900/80 font-afacad">Designed for fast-moving startups</span>
+                </div>
+
+                <div className="space-y-3 pt-2 border-t border-emerald-300/50">
+                  <div className="flex items-center gap-2.5 text-xs text-[#0f3422] font-medium">
+                    <Check className="w-4 h-4 text-emerald-800 shrink-0 stroke-[2.5]" />
+                    <span>Everything in Personal</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 text-xs text-[#0f3422] font-medium">
+                    <Check className="w-4 h-4 text-emerald-800 shrink-0 stroke-[2.5]" />
+                    <span>Shared custom team vocabulary</span>
+                  </div>
+                  <div className="flex items-center gap-2.5 text-xs text-[#0f3422] font-medium">
+                    <Check className="w-4 h-4 text-emerald-800 shrink-0 stroke-[2.5]" />
+                    <span>Dedicated low-latency Azure edge routing</span>
+                  </div>
+                </div>
+
+              </div>
+
+              <div className="pt-8">
+                <a
+                  href={DOWNLOAD_EXE_URL}
+                  download
+                  className="w-full inline-flex items-center justify-between px-5 py-3 rounded-full bg-[#0f3422] hover:bg-[#092216] text-xs font-semibold text-white transition-all shadow-md active:scale-98"
+                >
+                  <span>Explore features</span>
+                  <ArrowRight className="w-3.5 h-3.5 text-white/80" />
+                </a>
+              </div>
+            </div>
+
+          </div>
+
+          <div className="text-center pt-2">
+            <p className="text-xs text-[#71717a] font-afacad">
+              Need enterprise or custom deployment? Contact us for custom quotes.
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+
+      {/* ============================================================== */}
+      {/* 6. FAQ SECTION ("Glad you asked.")                            */}
+      {/* ============================================================== */}
+      <section className="py-20 md:py-28 bg-white border-t border-[#e4e4e7]/70">
+        <div className="max-w-5xl mx-auto px-6 lg:px-10">
+          
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
+            
+            {/* Left Header */}
+            <div className="md:col-span-5 space-y-3">
+              <span className="text-xs font-mono font-semibold uppercase tracking-wider text-[#71717a]">
+                A FEW QUESTIONS & ANSWERS
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#0d0d0d]">
+                Glad you asked.
+              </h2>
+            </div>
+
+            {/* Right Accordion */}
+            <div className="md:col-span-7 divide-y divide-[#e4e4e7]">
+              {faqs.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={idx} className="py-5">
+                    <button
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      className="w-full flex items-center justify-between text-left text-sm md:text-base font-semibold text-[#0d0d0d] hover:text-[#6d1f93] transition-colors cursor-pointer group"
+                    >
+                      <span>{faq.q}</span>
+                      <ChevronDown 
+                        className={`w-4 h-4 text-[#71717a] transition-transform duration-200 group-hover:text-[#6d1f93] shrink-0 ml-4 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`} 
+                      />
+                    </button>
+                    {isOpen && (
+                      <p className="mt-3 text-xs md:text-sm text-[#52525b] font-afacad leading-relaxed animate-in fade-in duration-200">
+                        {faq.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+
+      {/* ============================================================== */}
+      {/* 7. PRE-FOOTER CTA ("Your next great idea...")                  */}
+      {/* ============================================================== */}
+      <section className="bg-[#0c3822] text-white py-24 px-6 relative overflow-hidden text-center">
+        
+        {/* Ambient Waveform Radial Glow */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[350px] bg-emerald-500/10 rounded-full blur-[120px] pointer-events-none" />
+
+        <div className="relative z-10 max-w-3xl mx-auto space-y-6">
+          
+          {/* Centered Acoustic Waveform Icon */}
+          <div className="flex items-center justify-center gap-1 text-[#d4e976]">
+            <span className="w-1 h-3 rounded-full bg-current" />
+            <span className="w-1 h-5 rounded-full bg-current" />
+            <span className="w-1 h-7 rounded-full bg-current" />
+            <span className="w-1 h-4 rounded-full bg-current" />
+            <span className="w-1 h-2 rounded-full bg-current" />
+          </div>
+
+          {/* Headline */}
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-white leading-tight">
+            Your next great idea <br />
+            starts with your voice.
+          </h2>
+
+          {/* Lime CTA Button */}
           <div className="pt-2">
             <a
               href={DOWNLOAD_EXE_URL}
               download
-              className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-[12px] bg-white hover:bg-neutral-100 text-[#0d0d0d] font-bold text-sm shadow-lg hover:shadow-xl active:scale-98 transition-all cursor-pointer"
+              className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-full bg-[#d4e976] hover:bg-[#c3d964] text-[#0a2717] font-semibold text-sm shadow-xl hover:scale-105 transition-all active:scale-98 cursor-pointer"
             >
-              <Download className="w-4 h-4 text-[#6d1f93]" />
-              <span>Download Cuboidal (Windows 64-bit)</span>
+              <span>Get started for free</span>
+              <ArrowRight className="w-4 h-4 text-[#0a2717]" />
             </a>
           </div>
 
-          <div className="text-xs text-white/60 font-mono">
-            No credit card required • Instant NSIS installer setup • Windows 10 & 11
-          </div>
+          {/* Subtext */}
+          <p className="text-[11px] text-emerald-200/70 font-afacad pt-1">
+            No credit card required. Free during beta.
+          </p>
 
         </div>
       </section>
 
-      {/* ============================================================== */}
-      {/* 9. FAQ ACCORDION                                               */}
-      {/* ============================================================== */}
-      <section id="faq" className="py-16 max-w-4xl mx-auto px-4 sm:px-6">
-        
-        <div className="text-center space-y-2 mb-12">
-          <div className="text-xs font-mono font-semibold uppercase tracking-widest text-[#6d1f93]">
-            Common Questions
-          </div>
-          <h2 className="text-3xl font-bold font-inter tracking-tight text-[#0d0d0d]">
-            Frequently Asked Questions
-          </h2>
-        </div>
-
-        <div className="space-y-3">
-          {faqs.map((faq, index) => {
-            const isOpen = openFaq === index;
-            return (
-              <div 
-                key={index}
-                className="rounded-[16px] bg-white border border-[#e4e4e7] overflow-hidden transition-all shadow-xs"
-              >
-                <button
-                  onClick={() => setOpenFaq(isOpen ? null : index)}
-                  className="w-full px-6 py-4 flex items-center justify-between text-left text-sm font-semibold text-[#0d0d0d] hover:bg-neutral-50 transition-colors cursor-pointer"
-                >
-                  <span>{faq.q}</span>
-                  <ChevronDown className={`w-4 h-4 text-[#71717a] transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#6d1f93]' : ''}`} />
-                </button>
-                {isOpen && (
-                  <div className="px-6 pb-4 pt-1 text-xs sm:text-sm text-[#52525b] font-afacad leading-relaxed border-t border-[#f4f4f5]">
-                    {faq.a}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-      </section>
 
       {/* ============================================================== */}
-      {/* 10. FOOTER                                                     */}
+      {/* 8. FOOTER                                                      */}
       {/* ============================================================== */}
-      <footer className="border-t border-[#e4e4e7] bg-white py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6 text-xs text-[#71717a]">
+      <footer className="bg-white border-t border-[#e4e4e7] py-8 px-6 lg:px-10">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#71717a]">
           
+          {/* Left Brand */}
           <div className="flex items-center gap-3">
-            <div className="w-6 h-6 rounded bg-[#0d0d0d] flex items-center justify-center text-white font-agdasima font-bold text-sm">
-              C
+            <div className="w-6 h-6 rounded-md bg-[#0d0d0d] flex items-center justify-center">
+              <span className="font-agdasima text-white font-bold text-sm">C</span>
             </div>
-            <span className="font-semibold text-[#0d0d0d]">Cuboidal</span>
-            <span>— The Obsidian Voice Layer for Windows</span>
+            <span className="font-agdasima text-base font-bold text-[#0d0d0d] tracking-tight">
+              Cuboidal
+            </span>
+            <span className="text-[#a1a1aa]">•</span>
+            <span className="text-[#71717a] font-afacad">
+              A revolutionary way of communicating.
+            </span>
           </div>
 
-          <div className="flex items-center gap-6">
-            <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#6d1f93] transition-colors">
-              GitHub Repository
+          {/* Right Links */}
+          <div className="flex items-center gap-6 font-afacad">
+            <a href="https://github.com/HiMoh57/cuboidal-releases" target="_blank" rel="noopener noreferrer" className="hover:text-[#0d0d0d] transition-colors">
+              Release Notes (v1.0.2)
             </a>
-            <a href={DOWNLOAD_EXE_URL} download className="hover:text-[#6d1f93] transition-colors">
-              Direct .exe Download
+            <a href="#" className="hover:text-[#0d0d0d] transition-colors">
+              Privacy Policy
             </a>
-            <span>© 2026 Cuboidal</span>
+            <a href="#" className="hover:text-[#0d0d0d] transition-colors">
+              Documentation
+            </a>
           </div>
 
         </div>
