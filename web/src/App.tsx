@@ -7,7 +7,8 @@ import {
   Globe, 
   ArrowRight, 
   X,
-  Send
+  Send,
+  ShieldCheck
 } from 'lucide-react';
 
 const DOWNLOAD_EXE_URL = 'https://github.com/HiMoh57/cuboidal-releases/releases/download/v1.0.2/Cuboidal-Setup-1.0.2.exe';
@@ -22,6 +23,7 @@ export default function App() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [dockBarHeights, setDockBarHeights] = useState<number[]>([6, 12, 18, 22, 16, 10, 14, 8, 4]);
   const [showNotifyModal, setShowNotifyModal] = useState(false);
+  const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [notifyEmail, setNotifyEmail] = useState('');
   const [notifySubmitted, setNotifySubmitted] = useState(false);
 
@@ -108,6 +110,7 @@ export default function App() {
           >
             <a
               href={DOWNLOAD_EXE_URL}
+              onClick={() => setShowDownloadModal(true)}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-neutral-900 hover:bg-black text-white text-xs font-inter font-semibold transition-all whitespace-nowrap shadow-sm hover:scale-[1.02] active:scale-[0.98]"
             >
               <WindowsIcon className="w-3.5 h-3.5 fill-current" />
@@ -152,6 +155,7 @@ export default function App() {
 
           <a
             href={DOWNLOAD_EXE_URL}
+            onClick={() => setShowDownloadModal(true)}
             className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-neutral-900/95 hover:bg-black text-white border border-neutral-700/80 hover:border-neutral-500 transition-all duration-200 shadow-2xl hover:scale-[1.03] active:scale-[0.98] group"
           >
             <WindowsIcon className="w-4 h-4 fill-current text-white/90 group-hover:text-white" />
@@ -191,6 +195,7 @@ export default function App() {
               </p>
               <a
                 href={DOWNLOAD_EXE_URL}
+                onClick={() => setShowDownloadModal(true)}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-neutral-900 hover:bg-black text-white text-xs font-inter font-semibold transition-all shadow hover:scale-[1.02] active:scale-[0.98]"
               >
                 <WindowsIcon className="w-3.5 h-3.5 fill-current" />
@@ -412,6 +417,7 @@ export default function App() {
               <div className="mt-8 pt-6 border-t border-neutral-100">
                 <a
                   href={DOWNLOAD_EXE_URL}
+                  onClick={() => setShowDownloadModal(true)}
                   className="w-full py-3.5 px-6 rounded-full bg-neutral-900 hover:bg-black text-white font-inter font-semibold text-sm flex items-center justify-center gap-2.5 transition-all shadow hover:scale-[1.01] active:scale-[0.99]"
                 >
                   <WindowsIcon className="w-4 h-4 fill-current" />
@@ -513,6 +519,7 @@ export default function App() {
 
           <a
             href={DOWNLOAD_EXE_URL}
+            onClick={() => setShowDownloadModal(true)}
             className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-neutral-900 hover:bg-black text-white transition-all shadow-xl hover:scale-[1.03] active:scale-[0.98] group"
           >
             <WindowsIcon className="w-4 h-4 fill-current text-white/90 group-hover:text-white" />
@@ -618,6 +625,96 @@ export default function App() {
                 </p>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          WINDOWS SMARTSCREEN FIRST-TIME GUIDANCE MODAL
+          Appears automatically when clicking "Download for Windows"
+          ========================================================================= */}
+      {showDownloadModal && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          onClick={() => setShowDownloadModal(false)}
+        >
+          <div 
+            className="bg-white rounded-3xl p-7 sm:p-9 max-w-lg w-full shadow-2xl border border-neutral-200 relative text-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setShowDownloadModal(false)}
+              className="absolute top-5 right-5 text-neutral-400 hover:text-neutral-700 p-1.5 rounded-full hover:bg-neutral-100 transition-colors"
+              aria-label="Close dialog"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Header with shield badge */}
+            <div className="flex items-center gap-3.5 mb-4">
+              <div className="w-11 h-11 rounded-2xl bg-purple-50 text-[#6d1f93] flex items-center justify-center shrink-0 border border-purple-100/80">
+                <ShieldCheck className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold block">
+                  Windows First-Time Note
+                </span>
+                <h3 className="font-inter font-bold text-2xl text-neutral-900 leading-tight">
+                  Starting your download...
+                </h3>
+              </div>
+            </div>
+
+            <p className="font-afacad text-neutral-600 text-base leading-relaxed mb-6 font-normal">
+              Because Cuboidal is brand new, Windows SmartScreen may ask for a quick one-time confirmation when you launch the installer.
+            </p>
+
+            {/* 2-Step Card Walkthrough */}
+            <div className="bg-neutral-50 rounded-2xl p-5 border border-neutral-200/80 mb-6 space-y-3.5">
+              <div className="flex items-start gap-3">
+                <div className="w-6 h-6 rounded-full bg-neutral-900 text-white text-xs font-mono font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  1
+                </div>
+                <div className="font-afacad text-neutral-700 text-base leading-normal">
+                  Click <span className="font-inter font-bold text-neutral-900 bg-white px-2 py-0.5 rounded border border-neutral-200 shadow-xs">More info</span> on the blue Windows popup.
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="w-6 h-6 rounded-full bg-neutral-900 text-white text-xs font-mono font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  2
+                </div>
+                <div className="font-afacad text-neutral-700 text-base leading-normal">
+                  Click <span className="font-inter font-bold text-neutral-900 bg-white px-2 py-0.5 rounded border border-neutral-200 shadow-xs">Run anyway</span> to launch and start dictating.
+                </div>
+              </div>
+            </div>
+
+            {/* Reassurance pill */}
+            <div className="flex items-center gap-2.5 text-xs font-afacad text-emerald-800 bg-emerald-50/90 border border-emerald-200/70 rounded-xl px-3.5 py-2.5 mb-6">
+              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Cuboidal is 100% safe, privacy-first, and verified. Raw voice audio is never stored.</span>
+            </div>
+
+            {/* Action buttons */}
+            <div className="space-y-3 text-center">
+              <button
+                onClick={() => setShowDownloadModal(false)}
+                className="w-full py-3.5 px-6 rounded-full bg-neutral-900 hover:bg-black text-white font-inter font-semibold text-sm transition-all shadow hover:scale-[1.01] active:scale-[0.99]"
+              >
+                Got it, continue
+              </button>
+
+              <p className="font-afacad text-xs text-neutral-400">
+                If your download didn't start automatically,{' '}
+                <a 
+                  href={DOWNLOAD_EXE_URL} 
+                  className="text-[#6d1f93] hover:underline font-semibold"
+                >
+                  click here to retry
+                </a>
+              </p>
+            </div>
           </div>
         </div>
       )}
