@@ -13,6 +13,11 @@ import {
 
 const DOWNLOAD_EXE_URL = 'https://github.com/HiMoh57/cuboidal-releases/releases/download/v1.0.2/Cuboidal-Setup-1.0.2.exe';
 
+// Cloud CDN URLs (Supabase Storage bucket: app-assets/web/) with automatic local fallbacks
+const CDN_HERO_BG = 'https://vugowambqcrfqevnoyhl.supabase.co/storage/v1/object/public/app-assets/web/hero_bg.webp';
+const CDN_CLOUDS_BANNER = 'https://vugowambqcrfqevnoyhl.supabase.co/storage/v1/object/public/app-assets/web/clouds_banner.webp';
+const CDN_LOGO = 'https://vugowambqcrfqevnoyhl.supabase.co/storage/v1/object/public/app-assets/web/logo.png';
+
 const WindowsIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
   <svg className={className} viewBox="0 0 16 16" fill="currentColor">
     <path d="M0 2.257L6.471 1.37v6.173H0V2.257zm0 6.069h6.471v6.173L0 13.629V8.326zm7.327-7.079L16 0v7.543H7.327V1.247zm0 7.079H16V16l-8.673-1.247V8.326z"/>
@@ -90,12 +95,12 @@ export default function App() {
             title="Cuboidal Home"
           >
             <img 
-              src="/assets/logo.png" 
+              src={CDN_LOGO} 
               alt="Cuboidal Logo" 
               className="w-full h-full object-contain"
               onError={(e) => {
-                // Fallback to local root logo if assets path is missing
-                (e.target as HTMLImageElement).src = '/logo.png';
+                // Fallback to local logo if CDN fails
+                (e.target as HTMLImageElement).src = '/assets/logo.png';
               }}
             />
           </a>
@@ -130,12 +135,12 @@ export default function App() {
         {/* Cinematic Backdrop Image with Vignette */}
         <div className="absolute inset-0 z-0">
           <img 
-            src="/assets/hero_bg.webp" 
+            src={CDN_HERO_BG} 
             alt="Hero Background" 
             className="w-full h-full object-cover object-center transform scale-105"
             onError={(e) => {
-              // Graceful fallback to original PNG if WebP fails
-              (e.target as HTMLImageElement).src = '/assets/hero_bg.png';
+              // Graceful fallback to local WebP if CDN fails
+              (e.target as HTMLImageElement).src = '/assets/hero_bg.webp';
             }}
           />
           {/* Vignette gradients to ensure maximum contrast & readability */}
@@ -493,12 +498,12 @@ export default function App() {
         <section className="max-w-5xl mx-auto px-6 mb-28">
           <div className="rounded-3xl overflow-hidden border border-neutral-200/90 shadow-xl bg-neutral-100 relative group">
             <img 
-              src="/assets/clouds_banner.webp" 
+              src={CDN_CLOUDS_BANNER} 
               alt="Golden clouds landscape" 
               className="w-full h-auto object-cover max-h-[520px] transition-transform duration-700 ease-out group-hover:scale-[1.02]"
               onError={(e) => {
-                // Fallback to original PNG if WebP fails
-                (e.target as HTMLImageElement).src = '/assets/clouds_banner.png';
+                // Fallback to local WebP if CDN fails
+                (e.target as HTMLImageElement).src = '/assets/clouds_banner.webp';
               }}
             />
           </div>
@@ -534,11 +539,11 @@ export default function App() {
           {/* Brand Mark & Tagline */}
           <div className="flex items-center gap-3">
             <img 
-              src="/assets/logo.png" 
+              src={CDN_LOGO} 
               alt="Cuboidal Logo" 
               className="w-7 h-7 object-contain"
               onError={(e) => {
-                (e.target as HTMLImageElement).src = '/logo.png';
+                (e.target as HTMLImageElement).src = '/assets/logo.png';
               }}
             />
             <span className="font-agdasima font-bold text-2xl tracking-wider text-neutral-900">
