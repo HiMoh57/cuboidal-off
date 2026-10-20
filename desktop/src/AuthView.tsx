@@ -191,7 +191,7 @@ export default function AuthView({ onSuccess }: AuthViewProps) {
         if (window.cuboidalAPI?.invoke) {
           await window.cuboidalAPI.invoke('open-external-url', data.url);
         } else {
-          window.location.href = data.url;
+          window.open(data.url, '_blank');
         }
       }
     } catch (err: any) {

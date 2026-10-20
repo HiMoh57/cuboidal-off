@@ -181,6 +181,24 @@ function createDashboardWindow() {
     }
   });
 
+  // Intercept any popups or window.open calls and route to external OS default browser
+  dashboardWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://') || url.startsWith('http://')) {
+      shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
+
+  // Guard against in-app webview navigation to external OAuth / websites
+  dashboardWindow.webContents.on('will-navigate', (event, targetUrl) => {
+    if (targetUrl.startsWith('https://') || targetUrl.startsWith('http://')) {
+      if (!targetUrl.startsWith('http://localhost:5173')) {
+        event.preventDefault();
+        shell.openExternal(targetUrl);
+      }
+    }
+  });
+
   // Hides to tray on close so the background dock stays alive
   dashboardWindow.on('close', (event) => {
     if (!isQuitting) {
