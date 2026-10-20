@@ -11,7 +11,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 
-const DOWNLOAD_EXE_URL = 'https://github.com/HiMoh57/cuboidal-releases/releases/download/v1.0.2/Cuboidal-Setup-1.0.2.exe';
+const DOWNLOAD_EXE_URL = 'https://github.com/HiMoh57/cuboidal-releases/releases/download/v1.0.3/Cuboidal-Setup-1.0.3.exe';
 
 // Cloud CDN URLs (Supabase Storage bucket: app-assets/web/) with automatic local fallbacks
 const CDN_HERO_BG = 'https://vugowambqcrfqevnoyhl.supabase.co/storage/v1/object/public/app-assets/web/hero_bg.webp';
@@ -852,3 +852,4 @@ export default function App() {
     </div>
   );
 }
+
