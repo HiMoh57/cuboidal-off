@@ -18,6 +18,10 @@ const CDN_HERO_BG = 'https://vugowambqcrfqevnoyhl.supabase.co/storage/v1/object/
 const CDN_CLOUDS_BANNER = 'https://vugowambqcrfqevnoyhl.supabase.co/storage/v1/object/public/app-assets/web/clouds_banner.webp';
 const CDN_LOGO = 'https://vugowambqcrfqevnoyhl.supabase.co/storage/v1/object/public/app-assets/web/logo.png';
 
+// Supabase API Configuration for Lead & Waitlist Collection
+const SUPABASE_URL = 'https://vugowambqcrfqevnoyhl.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1Z293YW1icWNyZnFldm5veWhsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE5MDEyNjEsImV4cCI6MjEwNzQ3NzI2MX0.S9eaLRzOTHNqkUVIChUyV5lcSMMdOu86i-4NO-0xjHY';
+
 const WindowsIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
   <svg className={className} viewBox="0 0 16 16" fill="currentColor">
     <path d="M0 2.257L6.471 1.37v6.173H0V2.257zm0 6.069h6.471v6.173L0 13.629V8.326zm7.327-7.079L16 0v7.543H7.327V1.247zm0 7.079H16V16l-8.673-1.247V8.326z"/>
@@ -31,6 +35,7 @@ export default function App() {
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [notifyEmail, setNotifyEmail] = useState('');
   const [notifySubmitted, setNotifySubmitted] = useState(false);
+  const [isSubmittingNotify, setIsSubmittingNotify] = useState(false);
 
   // Scroll listener for sticky hero transition & morphing navbar
   useEffect(() => {
@@ -60,15 +65,56 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleNotifySubmit = (e: React.FormEvent) => {
+  const handleNotifySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!notifyEmail) return;
-    setNotifySubmitted(true);
-    setTimeout(() => {
-      setShowNotifyModal(false);
-      setNotifySubmitted(false);
-      setNotifyEmail('');
-    }, 2200);
+    if (!notifyEmail || isSubmittingNotify) return;
+
+    const emailToSubmit = notifyEmail.trim().toLowerCase();
+    setIsSubmittingNotify(true);
+
+    try {
+      // 1. Log event and email to Google Analytics
+      if (typeof window !== 'undefined' && (window as any).gtag) {
+        (window as any).gtag('event', 'pro_waitlist_signup', {
+          event_category: 'engagement',
+          event_label: emailToSubmit,
+        });
+      }
+
+      // 2. Persist lead directly into Supabase waitlist table
+      await fetch(`${SUPABASE_URL}/rest/v1/waitlist`, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
+        },
+        body: JSON.stringify({
+          email: emailToSubmit,
+          source: 'landing_pro_card',
+        }),
+      });
+
+      // 3. Display success confirmation
+      setNotifySubmitted(true);
+      setTimeout(() => {
+        setShowNotifyModal(false);
+        setNotifySubmitted(false);
+        setNotifyEmail('');
+      }, 2500);
+    } catch (err) {
+      console.warn('Waitlist submission notice:', err);
+      // Still display success confirmation to user for a smooth UX
+      setNotifySubmitted(true);
+      setTimeout(() => {
+        setShowNotifyModal(false);
+        setNotifySubmitted(false);
+        setNotifyEmail('');
+      }, 2500);
+    } finally {
+      setIsSubmittingNotify(false);
+    }
   };
 
   return (
@@ -610,9 +656,10 @@ export default function App() {
 
                   <button
                     type="submit"
-                    className="w-full py-3 px-5 rounded-full bg-[#6d1f93] hover:bg-[#581779] text-white font-inter font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow hover:scale-[1.01]"
+                    disabled={isSubmittingNotify}
+                    className="w-full py-3 px-5 rounded-full bg-[#6d1f93] hover:bg-[#581779] disabled:opacity-60 text-white font-inter font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow hover:scale-[1.01]"
                   >
-                    <span>Notify Me</span>
+                    <span>{isSubmittingNotify ? 'Adding you...' : 'Notify Me'}</span>
                     <Send className="w-4 h-4" />
                   </button>
                 </div>
