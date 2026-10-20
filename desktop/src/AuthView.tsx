@@ -24,6 +24,91 @@ export default function AuthView({ onSuccess }: AuthViewProps) {
     trackPageView(isSignUp ? 'Sign Up' : 'Sign In', isSignUp ? '/auth/signup' : '/auth/signin');
   }, [isSignUp]);
 
+  // Deep Link listener for Google OAuth callback (cuboidal://auth/callback)
+  useEffect(() => {
+    const handleOAuthUrl = async (rawUrl: string) => {
+      if (!rawUrl || !rawUrl.includes('cuboidal://')) return;
+      console.log('[Cuboidal AuthView] Processing OAuth deep link:', rawUrl);
+      setLoading(true);
+      setErrorMessage(null);
+
+      try {
+        const searchParams = new URLSearchParams();
+        try {
+          const urlObj = new URL(rawUrl);
+          const qParams = new URLSearchParams(urlObj.search);
+          qParams.forEach((v, k) => searchParams.set(k, v));
+          if (urlObj.hash) {
+            const hClean = urlObj.hash.startsWith('#') ? urlObj.hash.slice(1) : urlObj.hash;
+            const hParams = new URLSearchParams(hClean);
+            hParams.forEach((v, k) => searchParams.set(k, v));
+          }
+        } catch (e) {
+          const splitHash = rawUrl.split('#')[1] || '';
+          const splitQuery = (rawUrl.split('?')[1] || '').split('#')[0];
+          new URLSearchParams(splitQuery).forEach((v, k) => searchParams.set(k, v));
+          new URLSearchParams(splitHash).forEach((v, k) => searchParams.set(k, v));
+        }
+
+        const accessToken = searchParams.get('access_token');
+        const refreshToken = searchParams.get('refresh_token');
+        const code = searchParams.get('code');
+        const errorDesc = searchParams.get('error_description') || searchParams.get('error');
+
+        if (errorDesc) {
+          throw new Error(decodeURIComponent(errorDesc.replace(/\+/g, ' ')));
+        }
+
+        if (accessToken && refreshToken) {
+          const { data, error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (error) throw error;
+          if (data?.session) {
+            posthog.identify(data.session.user.id, { email: data.session.user.email });
+            Sentry.setUser({ id: data.session.user.id, email: data.session.user.email });
+            trackEvent('user_signed_in', { email: data.session.user.email, provider: 'google' });
+            onSuccess(data.session.user);
+          }
+        } else if (code) {
+          const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+          if (data?.session) {
+            posthog.identify(data.session.user.id, { email: data.session.user.email });
+            Sentry.setUser({ id: data.session.user.id, email: data.session.user.email });
+            trackEvent('user_signed_in', { email: data.session.user.email, provider: 'google' });
+            onSuccess(data.session.user);
+          }
+        }
+      } catch (err: any) {
+        console.error('[Cuboidal AuthView] OAuth callback error:', err);
+        Sentry.captureException(err);
+        setErrorMessage(err.message || 'Google Sign-In failed to authenticate.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    // Listen for live OAuth callbacks when app is already open
+    if (window.cuboidalAPI?.receive) {
+      window.cuboidalAPI.receive('oauth-callback', (url: string) => {
+        handleOAuthUrl(url);
+      });
+    }
+
+    // Check if an OAuth deep link woke the app from cold start
+    if (window.cuboidalAPI?.invoke) {
+      window.cuboidalAPI.invoke('get-pending-oauth-url').then((pendingUrl: string | null) => {
+        if (pendingUrl) {
+          handleOAuthUrl(pendingUrl);
+        }
+      }).catch((err: any) => {
+        console.warn('Error reading pending OAuth URL:', err);
+      });
+    }
+  }, [onSuccess]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -89,15 +174,31 @@ export default function AuthView({ onSuccess }: AuthViewProps) {
 
   const handleGoogleAuth = async () => {
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      setLoading(true);
+      setErrorMessage(null);
+      const redirectTo = 'https://cuboidal.vercel.app/auth/callback';
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin,
+          redirectTo,
+          skipBrowserRedirect: true,
         },
       });
+
       if (error) throw error;
+
+      if (data?.url) {
+        if (window.cuboidalAPI?.invoke) {
+          await window.cuboidalAPI.invoke('open-external-url', data.url);
+        } else {
+          window.location.href = data.url;
+        }
+      }
     } catch (err: any) {
+      console.error('[Cuboidal Auth] Google auth error:', err);
+      Sentry.captureException(err);
       setErrorMessage(err.message || 'Google authentication failed.');
+      setLoading(false);
     }
   };
 
@@ -216,7 +317,8 @@ export default function AuthView({ onSuccess }: AuthViewProps) {
           <button
             type="button"
             onClick={handleGoogleAuth}
-            className="w-full py-2.5 px-4 rounded-[10px] border border-[#e4e4e7] bg-white hover:bg-neutral-50 active:scale-[0.99] text-[#0d0d0d] font-medium text-sm flex items-center justify-center gap-2.5 transition-all shadow-xs cursor-pointer"
+            disabled={loading}
+            className="w-full py-2.5 px-4 rounded-[10px] border border-[#e4e4e7] bg-white hover:bg-neutral-50 active:scale-[0.99] text-[#0d0d0d] font-medium text-sm flex items-center justify-center gap-2.5 transition-all shadow-xs cursor-pointer disabled:opacity-50"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24">
               <path

@@ -28,7 +28,85 @@ const WindowsIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
   </svg>
 );
 
+function AuthCallback() {
+  const [deepLink, setDeepLink] = useState('');
+
+  useEffect(() => {
+    const search = window.location.search || '';
+    const hash = window.location.hash || '';
+    const target = `cuboidal://auth/callback${search}${hash}`;
+    setDeepLink(target);
+
+    // Automatically trigger deep link to desktop companion app
+    const timer = setTimeout(() => {
+      window.location.href = target;
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-[#0d0d0d] text-white font-inter flex flex-col items-center justify-center p-6 selection:bg-[#6d1f93] selection:text-white">
+      {/* Background glow */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[#6d1f93]/20 blur-[120px] rounded-full pointer-events-none" />
+
+      <div className="relative z-10 max-w-md w-full bg-neutral-900/90 border border-neutral-800 rounded-3xl p-8 text-center shadow-2xl backdrop-blur-xl">
+        {/* Brand Logo */}
+        <div className="w-14 h-14 mx-auto mb-6 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center p-2.5 shadow-inner">
+          <img 
+            src={CDN_LOGO} 
+            alt="Cuboidal" 
+            className="w-full h-full object-contain"
+            onError={(e) => {
+              (e.target as HTMLImageElement).src = '/assets/logo.png';
+            }}
+          />
+        </div>
+
+        {/* Loading Spinner */}
+        <div className="flex items-center justify-center mb-5">
+          <div className="w-10 h-10 border-3 border-[#6d1f93] border-t-transparent rounded-full animate-spin" />
+        </div>
+
+        <h1 className="text-2xl font-bold font-inter text-white mb-2">
+          Connecting to Cuboidal...
+        </h1>
+        <p className="text-sm font-afacad text-neutral-400 mb-8 leading-relaxed">
+          Finalizing your Google authentication and launching the companion app.
+        </p>
+
+        {/* Action Button */}
+        {deepLink && (
+          <div className="space-y-4">
+            <a
+              href={deepLink}
+              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#6d1f93] hover:bg-[#581779] text-white font-inter font-semibold text-sm transition-all shadow-lg hover:scale-[1.02] active:scale-[0.98]"
+            >
+              <span>Open Cuboidal Desktop</span>
+            </a>
+
+            <p className="text-xs font-afacad text-neutral-500">
+              If prompted by your browser, click <strong className="text-neutral-300">Open Cuboidal</strong>. Once verified, you may safely close this browser tab.
+            </p>
+          </div>
+        )}
+
+        <div className="mt-8 pt-6 border-t border-neutral-800 flex items-center justify-between text-xs font-afacad text-neutral-500">
+          <a href="/" className="hover:text-white transition-colors">← Back to Cuboidal</a>
+          <span className="text-neutral-600">v1.0 Verified</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
+  const isAuthCallback = typeof window !== 'undefined' && window.location.pathname.startsWith('/auth/callback');
+
+  if (isAuthCallback) {
+    return <AuthCallback />;
+  }
+
   const [isScrolled, setIsScrolled] = useState(false);
   const [dockBarHeights, setDockBarHeights] = useState<number[]>([6, 12, 18, 22, 16, 10, 14, 8, 4]);
   const [showNotifyModal, setShowNotifyModal] = useState(false);

@@ -13,7 +13,7 @@
   "build": {
     "appId": "com.cuboidal.app",
     "productName": "Cuboidal",
-    "copyright": "Copyright © 2026 Cuboidal",
+    "copyright": "Copyright \u00a9 2026 Cuboidal",
     "directories": {
       "output": "release"
     },
@@ -51,7 +51,15 @@
       "shortcutName": "Cuboidal",
       "uninstallDisplayName": "Cuboidal",
       "deleteAppDataOnUninstall": false
-    }
+    },
+    "protocols": [
+      {
+        "name": "Cuboidal Protocol",
+        "schemes": [
+          "cuboidal"
+        ]
+      }
+    ]
   },
   "dependencies": {
     "@sentry/react": "^11.7.0",

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, globalShortcut, screen, Tray, Menu, nativeImage, ipcMain, session, clipboard } = require('electron');
+const { app, BrowserWindow, globalShortcut, screen, Tray, Menu, nativeImage, ipcMain, session, clipboard, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { execFile } = require('child_process');
@@ -12,6 +12,59 @@ let mainWindow = null;      // The Obsidian Pill Dock
 let dashboardWindow = null;   // The Main Companion Dashboard
 let tray = null;
 let isQuitting = false;
+let pendingOAuthUrl = null;
+
+// Register custom protocol for Google OAuth Deep Linking (cuboidal://)
+if (process.defaultApp) {
+  if (process.argv.length >= 2) {
+    app.setAsDefaultProtocolClient('cuboidal', process.execPath, [path.resolve(process.argv[1])]);
+  }
+} else {
+  app.setAsDefaultProtocolClient('cuboidal');
+}
+
+function handleDeepLink(url) {
+  if (!url) return;
+  const cleanUrl = url.trim().replace(/^"|"$/g, '');
+  console.log('[Cuboidal Electron] Deep link received:', cleanUrl);
+  pendingOAuthUrl = cleanUrl;
+  if (dashboardWindow && dashboardWindow.webContents) {
+    dashboardWindow.webContents.send('oauth-callback', cleanUrl);
+    if (dashboardWindow.isMinimized()) dashboardWindow.restore();
+    dashboardWindow.show();
+    dashboardWindow.focus();
+  }
+}
+
+// Single Instance Lock: Ensure only one instance runs and forward deep link
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) {
+  app.quit();
+} else {
+  app.on('second-instance', (event, commandLine) => {
+    const deepLink = commandLine.find((arg) => typeof arg === 'string' && (arg.startsWith('cuboidal://') || arg.replace(/^"|"$/g, '').startsWith('cuboidal://')));
+    if (deepLink) {
+      handleDeepLink(deepLink);
+    }
+    if (dashboardWindow) {
+      if (dashboardWindow.isMinimized()) dashboardWindow.restore();
+      dashboardWindow.show();
+      dashboardWindow.focus();
+    }
+  });
+}
+
+// macOS deep link event
+app.on('open-url', (event, url) => {
+  event.preventDefault();
+  handleDeepLink(url);
+});
+
+// Cold start deep link check
+const startupDeepLink = process.argv.find((arg) => typeof arg === 'string' && (arg.startsWith('cuboidal://') || arg.replace(/^"|"$/g, '').startsWith('cuboidal://')));
+if (startupDeepLink) {
+  pendingOAuthUrl = startupDeepLink.trim().replace(/^"|"$/g, '');
+}
 
 function resolveAppIcon() {
   const p1 = path.join(__dirname, 'icon.ico');
@@ -118,6 +171,14 @@ function createDashboardWindow() {
 
   dashboardWindow.once('ready-to-show', () => {
     dashboardWindow.show();
+  });
+
+  // Forward any pending OAuth deep link once dashboard loads
+  dashboardWindow.webContents.on('did-finish-load', () => {
+    if (pendingOAuthUrl) {
+      dashboardWindow.webContents.send('oauth-callback', pendingOAuthUrl);
+      pendingOAuthUrl = null;
+    }
   });
 
   // Hides to tray on close so the background dock stays alive
@@ -302,6 +363,22 @@ ipcMain.on('update-hotkey', (event, newHotkey) => {
 
 ipcMain.on('get-hotkey', (event) => {
   event.reply('current-hotkey', activeHotkey);
+});
+
+// IPC Handler to open external URLs in default system browser (Google OAuth)
+ipcMain.handle('open-external-url', async (event, targetUrl) => {
+  if (targetUrl && (targetUrl.startsWith('https://') || targetUrl.startsWith('http://'))) {
+    await shell.openExternal(targetUrl);
+    return true;
+  }
+  return false;
+});
+
+// IPC Handler to retrieve any pending OAuth deep link from cold launch
+ipcMain.handle('get-pending-oauth-url', () => {
+  const url = pendingOAuthUrl;
+  pendingOAuthUrl = null;
+  return url;
 });
 
 // Application Lifecycle
