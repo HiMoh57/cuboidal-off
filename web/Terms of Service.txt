@@ -1,0 +1,187 @@
+# Cuboidal Terms of Service
+
+**Effective date:** 20/10/2026  
+**Last updated:** 20/10/2026
+
+These Terms of Service (“Terms”) govern your access to and use of Cuboidal, including its desktop application, website, and related services.
+
+By installing, accessing, or using Cuboidal, you agree to these Terms. If you do not agree, do not use the service.
+
+## 1. Who We Are
+
+Cuboidal is operated by **Wizang** (“Cuboidal,” “we,” “us,” or “our”), based in India.
+
+Contact: ideopark.help@gmail.com
+
+## 2. What Cuboidal Does
+
+Cuboidal is a voice interaction layer for computers. Depending on the version and features available, it may enable you to:
+
+- Dictate speech into text.
+- Process speech in supported languages.
+- Edit, rewrite, summarize, or transform selected text using natural-language instructions.
+- Translate text.
+- Access additional productivity features introduced in future releases.
+
+Features may change, improve, be restricted, or be discontinued over time. We may offer preview, experimental, beta, or early-access features that are not yet fully reliable.
+
+## 3. Eligibility and Accounts
+
+You must be legally capable of entering into these Terms under the laws applicable to you. If you are a minor, you may use Cuboidal only where permitted by applicable law and with any parental or guardian consent required by law.
+
+You agree to provide accurate information when registering and to keep your account details reasonably up to date.
+
+You are responsible for protecting your credentials, securing your device, and activity conducted through your account. Notify us promptly if you suspect unauthorized access.
+
+We may suspend or restrict an account where reasonably necessary to protect the service, investigate abuse, or comply with law.
+
+## 4. Acceptable Use
+
+You agree not to:
+
+- Use Cuboidal for unlawful, fraudulent, deceptive, or harmful activities.
+- Violate another person's privacy, intellectual-property rights, or other legal rights.
+- Use the application to create or distribute content in violation of applicable law.
+- Attempt to bypass security controls, usage limits, or access restrictions.
+- Reverse engineer, disrupt, exploit, or interfere with the service except to the extent such restrictions are prohibited by applicable law.
+- Introduce malicious code or attempt unauthorized access to our systems.
+- Use Cuboidal to process another person's information without an appropriate legal basis or authorization.
+
+You are responsible for ensuring that your use of Cuboidal complies with applicable laws, workplace rules, confidentiality obligations, and third-party terms.
+
+## 5. Your Content and Instructions
+
+You retain any rights you hold in the audio, text, prompts, instructions, and other material you submit to Cuboidal (“User Content”).
+
+You grant Cuboidal a limited, non-exclusive permission to process, transmit, reproduce, and temporarily store User Content as reasonably necessary to provide, secure, maintain, and troubleshoot the service, comply with law, and perform the functions you request.
+
+This permission does not transfer ownership of your content to Cuboidal.
+
+You represent that you have the rights and permissions necessary to submit the content and request the processing you choose.
+
+You should not submit confidential business information, sensitive personal information, privileged communications, or third-party material unless you are authorized to do so and understand the applicable data-processing arrangements.
+
+## 6. AI-Generated Output
+
+Cuboidal may use automated speech recognition, machine-learning models, and other AI systems to produce transcripts, translations, rewrites, and other output.
+
+AI-generated output may be inaccurate, incomplete, misleading, biased, or unsuitable for your intended purpose. Speech recognition may misinterpret names, numbers, punctuation, language switches, technical terminology, and context.
+
+You are responsible for reviewing output before relying on it, publishing it, sending it to another person, or using it for an important decision.
+
+Cuboidal does not guarantee that output will be factually correct, grammatically perfect, unique, or suitable for a particular purpose.
+
+## 7. Editing and Actions in Other Applications
+
+Certain features may read selected text, interact with other applications, or insert generated text into another application.
+
+You are responsible for checking the target application, selected content, and resulting changes. Before using Cuboidal with sensitive documents or accounts, ensure that you understand which information the feature accesses and whether it is transmitted to external services.
+
+If future versions support sending messages, modifying files, submitting forms, or other external actions, those actions may have real-world consequences. You must review and authorize actions where the application requests confirmation and remain responsible for the actions you initiate.
+
+Cuboidal is not a substitute for your own judgment or review.
+
+## 8. Third-Party Services
+
+Cuboidal may rely on third-party services, including speech-recognition providers, AI model providers, hosting platforms, databases, authentication providers, and payment processors.
+
+Your use of features that depend on those services may be subject to additional terms, restrictions, or privacy policies.
+
+We are not responsible for the independent operation, availability, or policies of third-party services, except to the extent responsibility cannot be excluded under applicable law.
+
+A third-party service's outage, change, restriction, or discontinuation may affect Cuboidal's functionality.
+
+## 9. Availability and Changes
+
+We aim to provide a useful and reliable service but do not guarantee uninterrupted availability, error-free operation, compatibility with every device or application, or support for every language and accent.
+
+We may update, modify, suspend, or discontinue features for maintenance, security, technical, commercial, or legal reasons. Where required by law, we will provide appropriate notice.
+
+We may impose reasonable usage limits to protect service reliability and prevent abuse.
+
+## 10. Subscriptions and Payments
+
+If Cuboidal offers paid plans, the applicable price, billing frequency, included usage, renewal terms, and cancellation process will be presented at purchase.
+
+Unless otherwise stated, subscriptions may renew automatically until cancelled. You authorize the applicable payment provider to process charges under the terms presented during checkout.
+
+Taxes may apply as required by law. Refunds, cancellations, and consumer rights will be handled in accordance with the terms disclosed at purchase and applicable law.
+
+If Cuboidal is free to use at the time you access it, no subscription fee is due unless you separately purchase a paid offering.
+
+## 11. Intellectual Property
+
+Cuboidal and its associated software, branding, design, documentation, and original materials are owned by or licensed to us and are protected by applicable intellectual-property laws.
+
+Subject to these Terms, we grant you a limited, personal, non-exclusive, non-transferable, revocable licence to use Cuboidal for its intended purposes.
+
+You may not use our branding or intellectual property without permission, except as allowed by law.
+
+These Terms do not grant us ownership of your User Content or grant you ownership of Cuboidal's underlying software.
+
+## 12. Feedback
+
+If you voluntarily provide suggestions, feedback, or ideas about Cuboidal, you permit us to use them to improve or develop our products without compensation or obligation to you, to the extent permitted by law.
+
+This section does not grant us rights to your confidential information or override any separate written agreement.
+
+## 13. Privacy
+
+Your use of Cuboidal is also governed by our Privacy Policy, available at https://cuboidal.vercel.app/privacy-policy.
+
+The Privacy Policy explains how information may be collected, processed, disclosed, and retained.
+
+By using features that require audio or text processing, you acknowledge that the relevant information may be transmitted to Cuboidal's systems and third-party providers as described in that Policy.
+
+## 14. Disclaimers
+
+To the maximum extent permitted by applicable law, Cuboidal is provided on an “as available” basis without warranties beyond those that cannot lawfully be excluded.
+
+We do not warrant that the service will always be available, that all transcription or AI output will be accurate, or that the service will meet every user's requirements.
+
+Cuboidal is an AI tool, not professional legal, medical, financial, or other regulated advice. You should independently verify important information and decisions.
+
+Nothing in these Terms excludes a warranty, guarantee, or right that cannot legally be excluded.
+
+## 15. Limitation of Liability
+
+To the maximum extent permitted by applicable law, Cuboidal will not be liable for indirect, incidental, special, exemplary, or consequential losses arising from your use of the service, including loss of profits, data, business opportunities, or goodwill.
+
+To the maximum extent permitted by applicable law, Cuboidal's aggregate liability for claims arising out of or relating to the service will be limited to the amount you paid to Cuboidal for the service during the twelve months preceding the event giving rise to the claim, or INR 1,000 if you have paid nothing, whichever is greater.
+
+This limitation does not apply to liability that cannot lawfully be limited or excluded, including any liability for which applicable consumer-protection law requires a different result.
+
+## 16. Indemnity
+
+To the extent permitted by applicable law, you agree to be responsible for claims, losses, and expenses arising from your unlawful use of Cuboidal, your violation of these Terms, or your infringement of another person's rights.
+
+Nothing in this section requires you to indemnify us for our own conduct where such an obligation is prohibited by law.
+
+## 17. Suspension and Termination
+
+You may stop using Cuboidal at any time and may request account deletion through the available account controls or by contacting us.
+
+We may suspend or terminate access where reasonably necessary for security, serious misuse, legal compliance, or a material breach of these Terms. Where appropriate and legally permitted, we will provide notice and an opportunity to address the issue.
+
+Sections that by their nature should survive termination will continue to apply, including provisions concerning intellectual property, disclaimers, limitations of liability, and disputes.
+
+## 18. Governing Law and Disputes
+
+These Terms are governed by the laws of India, subject to applicable conflict-of-law rules and mandatory consumer protections.
+
+Disputes will be subject to the jurisdiction of the competent courts in Uttar Pradesh, India, except where applicable law provides otherwise.
+
+Nothing in this section limits any statutory rights or remedies available to consumers.
+
+## 19. Changes to These Terms
+
+We may revise these Terms as Cuboidal evolves or as required by law. We will update the effective date and provide notice of material changes via email, where required.
+
+Your continued use of Cuboidal after revised Terms take effect will be governed by the revised Terms, subject to applicable law and any required consent.
+
+## 20. Contact
+
+For questions about these Terms, contact:
+
+**Cuboidal**  
+Email: ideopark.help@gmail.com

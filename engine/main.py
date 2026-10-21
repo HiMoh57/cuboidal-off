@@ -15,13 +15,22 @@ from engine.db.supabase_logger import log_history, get_user_vocabulary
 from engine.auth.security import get_current_user
 from engine.security.rate_limiter import check_rate_limit, check_audio_size
 
-if settings.SENTRY_DSN:
+sentry_dsn = settings.SENTRY_DSN or "https://8765f3f6e30bbbdb02471b3f0eb01931@o4512151427350528.ingest.us.sentry.io/4512249613451264"
+if sentry_dsn:
     sentry_sdk.init(
-        dsn=settings.SENTRY_DSN,
+        dsn=sentry_dsn,
         traces_sample_rate=1.0,
     )
 
 app = FastAPI(title="Cuboidal V1 Core Engine")
+
+@app.middleware("http")
+async def add_process_time_header(request, call_next):
+    start_time = time.time()
+    response = await call_next(request)
+    process_time_ms = int((time.time() - start_time) * 1000)
+    response.headers["X-Process-Time-Ms"] = str(process_time_ms)
+    return response
 
 app.add_middleware(
     CORSMiddleware,
@@ -104,7 +113,9 @@ async def handle_dictation(
         audio_bytes = await audio.read()
         check_audio_size(len(audio_bytes))
 
+        stt_start = time.time()
         raw_text = await transcribe_audio(audio_bytes, filename=audio.filename or "recording.webm")
+        stt_duration_ms = int((time.time() - stt_start) * 1000)
 
         if not raw_text or not raw_text.strip():
             return {
@@ -114,10 +125,18 @@ async def handle_dictation(
                 "final_text": ""
             }
 
+        llm_start = time.time()
         final_text = await clean_dictation(raw_text, vocabulary=vocab_list)
+        llm_duration_ms = int((time.time() - llm_start) * 1000)
         injected = inject_text(final_text)
 
         duration_ms = int((time.time() - start_t) * 1000)
+
+        if active_user_id:
+            sentry_sdk.set_user({"id": active_user_id})
+        sentry_sdk.set_measurement("stt_duration_ms", stt_duration_ms, unit="millisecond")
+        sentry_sdk.set_measurement("llm_duration_ms", llm_duration_ms, unit="millisecond")
+        sentry_sdk.set_measurement("total_duration_ms", duration_ms, unit="millisecond")
 
         # Async real-time log to Supabase
         try:
@@ -129,12 +148,20 @@ async def handle_dictation(
             "success": True,
             "raw_text": raw_text,
             "final_text": final_text,
-            "injected": injected
+            "injected": injected,
+            "metrics": {
+                "total_duration_ms": duration_ms,
+                "stt_duration_ms": stt_duration_ms,
+                "llm_duration_ms": llm_duration_ms,
+                "audio_bytes": len(audio_bytes),
+                "word_count": len(final_text.split())
+            }
         }
     except HTTPException:
         raise
     except Exception as e:
         print(f"[Cuboidal Dictate] Error: {e}")
+        sentry_sdk.capture_exception(e)
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/edit")
@@ -178,7 +205,9 @@ async def handle_edit(
         audio_bytes = await audio.read()
         check_audio_size(len(audio_bytes))
 
+        stt_start = time.time()
         instruction = await transcribe_audio(audio_bytes, filename=audio.filename or "recording.webm")
+        stt_duration_ms = int((time.time() - stt_start) * 1000)
 
         if not instruction or not instruction.strip():
             return {
@@ -188,10 +217,18 @@ async def handle_edit(
                 "transformed_text": ""
             }
 
+        llm_start = time.time()
         transformed_text = await transform_edit(selected_text, instruction, vocabulary=vocab_list)
+        llm_duration_ms = int((time.time() - llm_start) * 1000)
         injected = inject_text(transformed_text)
 
         duration_ms = int((time.time() - start_t) * 1000)
+
+        if active_user_id:
+            sentry_sdk.set_user({"id": active_user_id})
+        sentry_sdk.set_measurement("stt_duration_ms", stt_duration_ms, unit="millisecond")
+        sentry_sdk.set_measurement("llm_duration_ms", llm_duration_ms, unit="millisecond")
+        sentry_sdk.set_measurement("total_duration_ms", duration_ms, unit="millisecond")
 
         # Async real-time log to Supabase
         try:
@@ -210,12 +247,21 @@ async def handle_edit(
             "success": True,
             "instruction": instruction,
             "transformed_text": transformed_text,
-            "injected": injected
+            "injected": injected,
+            "metrics": {
+                "total_duration_ms": duration_ms,
+                "stt_duration_ms": stt_duration_ms,
+                "llm_duration_ms": llm_duration_ms,
+                "audio_bytes": len(audio_bytes),
+                "original_word_count": len(selected_text.split()),
+                "transformed_word_count": len(transformed_text.split())
+            }
         }
     except HTTPException:
         raise
     except Exception as e:
         print(f"[Cuboidal Edit] Error: {e}")
+        sentry_sdk.capture_exception(e)
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/inject")

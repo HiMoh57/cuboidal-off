@@ -1,0 +1,187 @@
+# Cuboidal Privacy Policy
+
+**Effective date:** 20/10/2026  
+**Last updated:** 20/10/2026 
+
+Cuboidal (“Cuboidal,” “we,” “us,” or “our”) provides a desktop application designed to help users dictate text using their voice and transform existing text through natural-language instructions.
+
+This Privacy Policy explains how we collect, use, disclose, store, and protect information when you use Cuboidal, visit our website, or communicate with us.
+
+**Before publishing:** Replace all bracketed placeholders and verify that this policy accurately reflects the application's actual data flows and the practices of its service providers.
+
+## 1. Who We Are
+
+Cuboidal is operated by **Wizang**, based in India.
+
+For privacy-related questions or requests, contact us at:
+
+**Privacy contact:** buddyai.business@gmail.com  
+**General contact:** mohitrai267@gmail.com
+
+## 2. Information We Collect
+
+Depending on how you use Cuboidal, we may collect the following categories of information.
+
+### A. Account and contact information
+
+If account registration or an account-based service is available, we may collect your name, email address, account identifiers, authentication information, and related account preferences.
+
+### B. Voice and dictation data
+
+When you use voice dictation, Cuboidal processes audio captured through your microphone to convert speech into text.
+
+Depending on the feature and technical implementation, this may involve transmitting audio to third-party speech-recognition providers, including Sarvam AI, for processing.
+
+We may also process the resulting transcription, detected language, and relevant technical information needed to operate and improve the service.
+
+Audio recordings and transcripts may be processed or temporarily retained by Cuboidal or its service providers as necessary to deliver the service, troubleshoot problems, maintain security, or comply with legal obligations. Actual retention depends on the feature, configuration, and applicable provider practices.
+
+### C. Text and editing instructions
+
+When you use Cuboidal's editing features, we process the text you select or provide, together with your instruction.
+
+For example, if you select a paragraph and say “Make this more professional,” Cuboidal may process the selected text and instruction through an AI service to generate an edited version.
+
+Depending on the implementation, selected text, instructions, and generated output may be transmitted to our backend and third-party AI providers.
+
+Please avoid submitting confidential, sensitive, or highly personal information unless you are comfortable with the applicable processing.
+
+### D. Device and technical information
+
+We may collect technical information such as application version, operating system, device identifiers, crash reports, diagnostic events, performance metrics, feature usage, and error logs.
+
+We use this information to maintain reliability, diagnose failures, detect abuse, and understand product performance.
+
+### E. Website and communications information
+
+If you visit our website, join a waitlist, submit a form, contact support, or participate in user research, we may collect the information you provide, such as your email address, messages, feedback, and survey responses.
+
+### F. Payment information
+
+If paid subscriptions become available, payment information may be processed by a third-party payment provider. We generally receive the transaction status and limited billing information necessary to manage subscriptions, rather than storing complete payment-card details ourselves.
+
+## 3. How We Use Information
+
+We use information for purposes including:
+
+- Providing voice dictation and text-editing functionality.
+- Converting speech into text and processing editing instructions.
+- Returning generated text and displaying results.
+- Operating, securing, and maintaining Cuboidal.
+- Diagnosing technical errors and measuring performance.
+- Managing accounts, subscriptions, and customer support.
+- Preventing fraud, abuse, and unauthorized access.
+- Understanding product usage and improving reliability.
+- Communicating service updates and responding to enquiries.
+- Complying with applicable legal obligations.
+
+We will not use personal information for purposes materially different from those described here without an appropriate legal basis or notice where required.
+
+## 4. AI Providers and Third-Party Services
+
+Cuboidal may rely on third-party providers for speech recognition, language processing, translation, hosting, databases, authentication, analytics, and other infrastructure.
+
+Depending on the features you use, these providers may process relevant audio, text, instructions, technical data, or account information on our behalf or under their own applicable terms.
+
+Our intended AI processing architecture may include AI model providers. The actual providers used may change as the product evolves.
+
+Third-party providers operate under their own terms and privacy practices. Their retention, security, and model-training policies may differ depending on the service and agreement in effect.
+
+We aim to use providers and configurations appropriate for the data being processed. However, you should review the applicable provider policies when deciding whether to submit sensitive information.
+
+## 5. Local Processing and Data Storage
+
+Cuboidal is a desktop application, and certain operations may occur on your device. However, some functionality requires remote services.
+
+**Using Cuboidal does not necessarily mean that all your data stays on your device.** Voice, selected text, editing instructions, or other information may be transmitted to our servers or service providers when necessary to provide a feature.
+
+Depending on the feature and release, certain preferences, temporary data, application logs, or other information may be stored locally or on remote systems.
+
+We will describe material changes to data handling as the product evolves. Please refer to the applicable in-product notices and release information.
+
+## 6. When We Share Information
+
+We may share information in the following circumstances:
+
+### Service providers
+
+With infrastructure, hosting, database, speech-recognition, AI-processing, analytics, authentication, payment, and customer-support providers that help operate Cuboidal.
+
+### Legal and safety requirements
+
+Where reasonably necessary to comply with applicable law, respond to valid legal process, protect users, investigate fraud, or protect our rights and the security of our services.
+
+### Business transfers
+
+In connection with a merger, acquisition, financing, restructuring, or sale of assets, subject to applicable legal requirements and appropriate safeguards.
+
+### With your direction or consent
+
+When you ask us to share information or otherwise authorize a disclosure.
+
+We do not sell personal information in exchange for money. Any other disclosure or sharing is subject to applicable law and the purposes described in this Policy.
+
+## 7. Data Retention
+
+We retain information only for as long as reasonably necessary for the purpose for which it was collected, including service delivery, security, troubleshooting, legal compliance, and dispute resolution.
+
+Retention periods may differ by category:
+
+- **Audio:** processed according to the feature's implementation and relevant provider settings.
+- **Transcripts and editing content:** retained only as needed for the relevant feature, subject to applicable system logs, user settings, and provider policies.
+- **Account information:** retained while the account is active and for a reasonable period afterward where necessary.
+- **Diagnostic and security logs:** retained for a period appropriate to operational and security needs.
+- **Legal or transaction records:** retained as required by applicable law.
+
+We will delete or de-identify information when it is no longer required, where reasonably practicable and subject to legal obligations, backups, and technical limitations.
+
+## 8. Security
+
+We use reasonable technical and organizational measures designed to protect information against unauthorized access, alteration, disclosure, loss, and misuse.
+
+No system can be guaranteed completely secure. You are responsible for protecting access to your device, email account, and any credentials used with Cuboidal.
+
+Please notify us promptly if you believe your account or information has been compromised.
+
+## 9. Your Privacy Rights and Choices
+
+Depending on applicable law and the features available, you may have rights to:
+
+- Request access to personal information we hold about you.
+- Request correction of inaccurate information.
+- Request deletion of personal information.
+- Withdraw consent where processing relies on consent.
+- Object to or request restrictions on certain processing.
+- Request a copy of certain information where applicable.
+- Raise a complaint with the relevant privacy authority.
+
+You may also control microphone access through your operating system and stop using a feature that requires transmitting audio or text.
+
+To submit a privacy request, contact buddyai.business@gmail.com. We may need to verify your identity before fulfilling a request.
+
+Some information may need to be retained to comply with law, establish or defend legal claims, or protect the security of our services.
+
+## 10. Children's Privacy
+
+Cuboidal is not intended for children below the minimum age permitted by applicable law to use the service independently. Where parental consent or another authorization is legally required, it must be obtained before the relevant processing takes place.
+
+If you believe a child has provided personal information in violation of applicable requirements, contact us so we can assess the request and take appropriate action.
+
+## 11. International Data Transfers
+
+Cuboidal and its service providers may process or store information in India or other countries, depending on the infrastructure and providers used.
+
+Where information is transferred across borders, we will take steps required by applicable law and implement appropriate safeguards where necessary.
+
+## 12. Changes to This Policy
+
+We may update this Privacy Policy to reflect changes in Cuboidal, our data practices, our providers, or applicable law.
+
+We will update the “Last updated” date and provide additional notice via email, when required. Continued use of Cuboidal after an update is subject to applicable law and any consent requirements.
+
+## 13. Contact Us
+
+For questions, complaints, or requests concerning this Privacy Policy, contact:
+
+**Cuboidal**  
+Email: ideopark.help@gmail.com

@@ -10,6 +10,8 @@ import {
   Send,
   ShieldCheck
 } from 'lucide-react';
+import PrivacyPolicy from './PrivacyPolicy';
+import TermsOfService from './TermsOfService';
 
 const DOWNLOAD_EXE_URL = 'https://github.com/HiMoh57/cuboidal-releases/releases/download/v1.0.3/Cuboidal-Setup-1.0.3.exe';
 
@@ -101,9 +103,17 @@ function AuthCallback() {
 }
 
 export default function App() {
-  const isAuthCallback = typeof window !== 'undefined' && window.location.pathname.startsWith('/auth/callback');
+  const currentPath = typeof window !== 'undefined' ? window.location.pathname.toLowerCase().replace(/\/+$/, '') : '';
 
-  if (isAuthCallback) {
+  if (currentPath === '/privacy-policy' || currentPath === '/privacy') {
+    return <PrivacyPolicy />;
+  }
+
+  if (currentPath === '/terms-of-service' || currentPath === '/terms') {
+    return <TermsOfService />;
+  }
+
+  if (currentPath.startsWith('/auth/callback')) {
     return <AuthCallback />;
   }
 
@@ -114,6 +124,30 @@ export default function App() {
   const [notifyEmail, setNotifyEmail] = useState('');
   const [notifySubmitted, setNotifySubmitted] = useState(false);
   const [isSubmittingNotify, setIsSubmittingNotify] = useState(false);
+
+  // Centralized Telemetry Tracking (Google Analytics + PostHog)
+  const trackWebEvent = (eventName: string, properties?: Record<string, any>) => {
+    try {
+      if (typeof window !== 'undefined' && (window as any).posthog) {
+        (window as any).posthog.capture(eventName, properties);
+      }
+      if (typeof window !== 'undefined' && (window as any).gtag) {
+        (window as any).gtag('event', eventName, properties);
+      }
+    } catch (e) {
+      console.warn('Telemetry event warning:', e);
+    }
+  };
+
+  const handleDownloadClick = (location: string) => {
+    trackWebEvent('download_cta_clicked', {
+      location,
+      version: '1.0.3',
+      url: DOWNLOAD_EXE_URL,
+    });
+    trackWebEvent('smartscreen_modal_viewed', { location, version: '1.0.3' });
+    setShowDownloadModal(true);
+  };
 
   // Scroll listener for sticky hero transition & morphing navbar
   useEffect(() => {
@@ -151,13 +185,11 @@ export default function App() {
     setIsSubmittingNotify(true);
 
     try {
-      // 1. Log event and email to Google Analytics
-      if (typeof window !== 'undefined' && (window as any).gtag) {
-        (window as any).gtag('event', 'pro_waitlist_signup', {
-          event_category: 'engagement',
-          event_label: emailToSubmit,
-        });
-      }
+      // 1. Log event and email to Google Analytics & PostHog
+      trackWebEvent('pro_waitlist_signup', {
+        email: emailToSubmit,
+        source: 'landing_pro_card',
+      });
 
       // 2. Persist lead directly into Supabase waitlist table
       await fetch(`${SUPABASE_URL}/rest/v1/waitlist`, {
@@ -239,7 +271,7 @@ export default function App() {
           >
             <a
               href={DOWNLOAD_EXE_URL}
-              onClick={() => setShowDownloadModal(true)}
+              onClick={() => handleDownloadClick('navbar')}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-neutral-900 hover:bg-black text-white text-xs font-inter font-semibold transition-all whitespace-nowrap shadow-sm hover:scale-[1.02] active:scale-[0.98]"
             >
               <WindowsIcon className="w-3.5 h-3.5 fill-current" />
@@ -284,7 +316,7 @@ export default function App() {
 
           <a
             href={DOWNLOAD_EXE_URL}
-            onClick={() => setShowDownloadModal(true)}
+            onClick={() => handleDownloadClick('hero')}
             className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-neutral-900/95 hover:bg-black text-white border border-neutral-700/80 hover:border-neutral-500 transition-all duration-200 shadow-2xl hover:scale-[1.03] active:scale-[0.98] group"
           >
             <WindowsIcon className="w-4 h-4 fill-current text-white/90 group-hover:text-white" />
@@ -324,7 +356,7 @@ export default function App() {
               </p>
               <a
                 href={DOWNLOAD_EXE_URL}
-                onClick={() => setShowDownloadModal(true)}
+                onClick={() => handleDownloadClick('feature_ribbon')}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-neutral-900 hover:bg-black text-white text-xs font-inter font-semibold transition-all shadow hover:scale-[1.02] active:scale-[0.98]"
               >
                 <WindowsIcon className="w-3.5 h-3.5 fill-current" />
@@ -501,7 +533,7 @@ export default function App() {
         {/* ---------------------------------------------------------------------
             SECTION C: PRICING CARDS (Starter vs Pro)
             --------------------------------------------------------------------- */}
-        <section className="max-w-5xl mx-auto px-6 mb-28">
+        <section id="pricing" className="max-w-5xl mx-auto px-6 mb-28 scroll-mt-24">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
             
             {/* Starter Card ($0 Early Access) */}
@@ -546,7 +578,7 @@ export default function App() {
               <div className="mt-8 pt-6 border-t border-neutral-100">
                 <a
                   href={DOWNLOAD_EXE_URL}
-                  onClick={() => setShowDownloadModal(true)}
+                  onClick={() => handleDownloadClick('starter_card')}
                   className="w-full py-3.5 px-6 rounded-full bg-neutral-900 hover:bg-black text-white font-inter font-semibold text-sm flex items-center justify-center gap-2.5 transition-all shadow hover:scale-[1.01] active:scale-[0.99]"
                 >
                   <WindowsIcon className="w-4 h-4 fill-current" />
@@ -648,7 +680,7 @@ export default function App() {
 
           <a
             href={DOWNLOAD_EXE_URL}
-            onClick={() => setShowDownloadModal(true)}
+            onClick={() => handleDownloadClick('prefooter')}
             className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-neutral-900 hover:bg-black text-white transition-all shadow-xl hover:scale-[1.03] active:scale-[0.98] group"
           >
             <WindowsIcon className="w-4 h-4 fill-current text-white/90 group-hover:text-white" />
@@ -677,10 +709,10 @@ export default function App() {
 
           {/* Navigation Links */}
           <div className="flex flex-wrap items-center justify-center gap-6 font-afacad text-sm text-neutral-500">
-            <a href="#" className="hover:text-neutral-900 transition-colors">Terms of Service</a>
-            <a href="#" className="hover:text-neutral-900 transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-neutral-900 transition-colors">Pricing</a>
-            <a href="mailto:support@cuboidal.com" className="hover:text-neutral-900 transition-colors">Get in touch</a>
+            <a href="/terms-of-service" className="hover:text-neutral-900 transition-colors">Terms of Service</a>
+            <a href="/privacy-policy" className="hover:text-neutral-900 transition-colors">Privacy Policy</a>
+            <a href="#pricing" className="hover:text-neutral-900 transition-colors">Pricing</a>
+            <a href="mailto:ideopark.help@gmail.com" className="hover:text-neutral-900 transition-colors">Get in touch</a>
           </div>
         </footer>
 
@@ -829,7 +861,10 @@ export default function App() {
             {/* Action buttons */}
             <div className="space-y-3 text-center">
               <button
-                onClick={() => setShowDownloadModal(false)}
+                onClick={() => {
+                  trackWebEvent('smartscreen_acknowledged');
+                  setShowDownloadModal(false);
+                }}
                 className="w-full py-3.5 px-6 rounded-full bg-neutral-900 hover:bg-black text-white font-inter font-semibold text-sm transition-all shadow hover:scale-[1.01] active:scale-[0.99]"
               >
                 Got it, continue
