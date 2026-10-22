@@ -7,17 +7,38 @@ SARVAM_STT_URL = "https://api.sarvam.ai/speech-to-text"
 SARVAM_TRANSLATE_URL = "https://api.sarvam.ai/translate"
 
 LANGUAGE_CODE_MAP = {
+    # 22 Official Scheduled Indian Languages + English
     "hindi": "hi-IN",
-    "marathi": "mr-IN",
-    "gujarati": "gu-IN",
     "bengali": "bn-IN",
-    "tamil": "ta-IN",
+    "bangla": "bn-IN",
+    "marathi": "mr-IN",
     "telugu": "te-IN",
+    "tamil": "ta-IN",
+    "gujarati": "gu-IN",
+    "urdu": "ur-IN",
     "kannada": "kn-IN",
+    "odia": "od-IN",
+    "oriya": "od-IN",
     "malayalam": "ml-IN",
     "punjabi": "pa-IN",
-    "odia": "od-IN",
-    "english": "en-IN"
+    "assamese": "as-IN",
+    "asamiya": "as-IN",
+    "maithili": "mai-IN",
+    "santali": "sat-IN",
+    "santhali": "sat-IN",
+    "kashmiri": "ks-IN",
+    "nepali": "ne-IN",
+    "konkani": "kok-IN",
+    "sindhi": "sd-IN",
+    "dogri": "doi-IN",
+    "manipuri": "mni-IN",
+    "meitei": "mni-IN",
+    "bodo": "brx-IN",
+    "sanskrit": "sa-IN",
+    "english": "en-IN",
+    "hinglish": "hi-IN",
+    "tanglish": "ta-IN",
+    "tenglish": "te-IN"
 }
 
 def resolve_language_code(language_name: str) -> str:
