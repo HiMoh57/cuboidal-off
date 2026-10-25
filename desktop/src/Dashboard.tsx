@@ -271,13 +271,17 @@ export default function Dashboard() {
   // 1. Check Auth State on mount
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
+      const isAuth = !!session?.user;
       setUser(session?.user ?? null);
       setAuthLoading(false);
+      window.cuboidalAPI?.send('auth-status-changed', { isAuthenticated: isAuth });
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const isAuth = !!session?.user;
       setUser(session?.user ?? null);
       setAuthLoading(false);
+      window.cuboidalAPI?.send('auth-status-changed', { isAuthenticated: isAuth });
     });
 
     return () => {
@@ -432,6 +436,7 @@ export default function Dashboard() {
     trackEvent('user_signed_out', { user_id: user?.id });
     posthog.reset();
     Sentry.setUser(null);
+    window.cuboidalAPI?.send('auth-status-changed', { isAuthenticated: false });
     await supabase.auth.signOut();
     setUser(null);
     setHistory([]);

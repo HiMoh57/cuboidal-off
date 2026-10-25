@@ -269,6 +269,16 @@ export default function App() {
 
   // Hotkey trigger logic
   const handleHotkey = async () => {
+    // Auth guard: Never trigger dictation if unauthenticated
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData?.session?.user) {
+        return;
+      }
+    } catch {
+      return;
+    }
+
     const currentState = dockStateRef.current;
 
     if (currentState === 'idle') {
@@ -311,10 +321,14 @@ export default function App() {
   };
 
   useEffect(() => {
-    // Fire-and-forget silent warm-up ping to wake Azure container on dock launch
-    const CLOUD_URL = AZURE_CLOUD_URL;
-    const API_BASE = (import.meta as any).env?.VITE_API_URL || CLOUD_URL;
-    fetch(`${API_BASE}/health`).catch(() => {});
+    // Fire-and-forget silent warm-up ping only if authenticated
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        const CLOUD_URL = AZURE_CLOUD_URL;
+        const API_BASE = (import.meta as any).env?.VITE_API_URL || CLOUD_URL;
+        fetch(`${API_BASE}/health`).catch(() => {});
+      }
+    });
 
     if (window.cuboidalAPI?.receive) {
       window.cuboidalAPI.receive('hotkey-trigger', () => {

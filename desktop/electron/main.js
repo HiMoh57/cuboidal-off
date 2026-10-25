@@ -13,6 +13,33 @@ let dashboardWindow = null;   // The Main Companion Dashboard
 let tray = null;
 let isQuitting = false;
 let pendingOAuthUrl = null;
+let isAuthenticated = false; // State to track whether user is signed in
+
+function getAuthStateFilePath() {
+  return path.join(app.getPath('userData'), 'cuboidal_auth_state.json');
+}
+
+function loadSavedAuthState() {
+  try {
+    const p = getAuthStateFilePath();
+    if (fs.existsSync(p)) {
+      const data = JSON.parse(fs.readFileSync(p, 'utf8'));
+      return !!data.isAuthenticated;
+    }
+  } catch (e) {
+    console.warn('[Cuboidal Electron] Could not read auth state:', e.message);
+  }
+  return false;
+}
+
+function saveAuthState(state) {
+  try {
+    const p = getAuthStateFilePath();
+    fs.writeFileSync(p, JSON.stringify({ isAuthenticated: !!state }), 'utf8');
+  } catch (e) {
+    console.warn('[Cuboidal Electron] Could not save auth state:', e.message);
+  }
+}
 
 // Register custom protocol for Google OAuth Deep Linking (cuboidal://)
 if (process.defaultApp) {
@@ -116,8 +143,10 @@ function createWindow() {
   }
 
   mainWindow.once('ready-to-show', () => {
-    // Native Windows: Show without stealing cursor/typing focus
-    mainWindow.showInactive();
+    // Only show Dock if authenticated; otherwise keep hidden until user signs in
+    if (isAuthenticated) {
+      mainWindow.showInactive();
+    }
   });
 
   mainWindow.on('close', (event) => {
@@ -233,8 +262,10 @@ function createTray() {
     { 
       label: 'Toggle Dictation / Edit', 
       click: () => {
-        if (mainWindow) {
+        if (mainWindow && isAuthenticated) {
           mainWindow.webContents.send('hotkey-trigger');
+        } else if (!isAuthenticated) {
+          createDashboardWindow();
         }
       } 
     },
@@ -399,6 +430,36 @@ ipcMain.handle('get-pending-oauth-url', () => {
   return url;
 });
 
+// IPC Handlers for Auth-Gated Dock & Hotkey Lifecycle
+ipcMain.on('auth-status-changed', (event, data) => {
+  const nextAuth = !!(data && data.isAuthenticated);
+  console.log(`[Cuboidal Electron] Auth status changed: ${isAuthenticated} -> ${nextAuth}`);
+  isAuthenticated = nextAuth;
+  saveAuthState(nextAuth);
+
+  if (isAuthenticated) {
+    // User signed in: Register global hotkey and reveal dock window
+    registerHotkey(activeHotkey);
+    if (!mainWindow) {
+      createWindow();
+    } else if (!mainWindow.isVisible()) {
+      mainWindow.showInactive();
+    }
+  } else {
+    // User signed out: Unregister hotkey and hide dock window
+    if (activeHotkey) {
+      try { globalShortcut.unregister(activeHotkey); } catch (e) {}
+    }
+    if (mainWindow && mainWindow.isVisible()) {
+      mainWindow.hide();
+    }
+  }
+});
+
+ipcMain.handle('get-auth-status', () => {
+  return isAuthenticated;
+});
+
 // Application Lifecycle
 app.whenReady().then(() => {
   // Auto-grant microphone permissions
@@ -410,12 +471,18 @@ app.whenReady().then(() => {
     }
   });
 
-  createWindow();           // Launch Obsidian Pill Dock
+  // Initialize auth state from local storage cache
+  isAuthenticated = loadSavedAuthState();
+  console.log(`[Cuboidal Electron] Initial auth state on startup: ${isAuthenticated}`);
+
+  createWindow();           // Prepare Obsidian Pill Dock (shown only if authenticated)
   createDashboardWindow();  // Launch Main Companion Dashboard
   createTray();             // Launch System Tray
 
-  // Register Initial Global Hotkey (Default: Alt+Space)
-  registerHotkey(activeHotkey);
+  // Register Initial Global Hotkey ONLY IF AUTHENTICATED
+  if (isAuthenticated) {
+    registerHotkey(activeHotkey);
+  }
 
   // Background Auto-Updates via GitHub Releases (cuboidal-releases)
   if (app.isPackaged) {
