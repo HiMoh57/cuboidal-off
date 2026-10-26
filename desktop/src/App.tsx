@@ -179,11 +179,11 @@ export default function App() {
       };
       checkAudioLevel();
 
-      // Pre-seed audio chunks with the 200ms circular pre-roll buffer
-      audioChunksRef.current = [...preRollBufferRef.current];
+      // Initialize clean audio buffer for valid WebM container structure
+      audioChunksRef.current = [];
       streamingDoneRef.current = false;
 
-      // Setup MediaRecorder with 100ms chunks for live streaming
+      // Setup MediaRecorder for valid WebM capture with trailing syllable buffer
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
 
@@ -292,25 +292,7 @@ export default function App() {
           audioContextRef.current = null;
         }
 
-        // If streaming WebSocket was active and ready, send flush
-        if (activeSocketRef.current && socketReadyRef.current && !wsFailed && !isEditMode) {
-          try {
-            activeSocketRef.current.send(JSON.stringify({ type: "flush" }));
-            // Give streaming up to 3 seconds to deliver final text
-            setTimeout(() => {
-              if (!streamingDoneRef.current && dockStateRef.current === 'processing') {
-                const mimeType = mediaRecorder.mimeType || 'audio/webm';
-                const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
-                handleAudioProcess(audioBlob, isEditMode);
-              }
-            }, 3000);
-            return;
-          } catch (e) {
-            wsFailed = true;
-          }
-        }
-
-        // Resilient Fallback: Synchronous REST endpoint
+        // Deliver clean, valid WebM audio blob directly to the processing pipeline
         const mimeType = mediaRecorder.mimeType || 'audio/webm';
         const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
         await handleAudioProcess(audioBlob, isEditMode);
