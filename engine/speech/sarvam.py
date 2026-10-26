@@ -54,15 +54,19 @@ async def transcribe_audio(
     filename: str = "audio.webm",
     model: str = "saaras:v4",
     mode: str = "codemix",
-    language_code: str = "unknown"
+    language_code: str = "hi-IN"
 ) -> str:
     """
     Transcribes audio using Sarvam AI's Saaras:v4 model.
     Default mode is 'codemix' for natural Indian multilingual and Hinglish speech.
-    Default language_code is 'unknown' for automatic language detection.
+    Default language_code is 'hi-IN' (or user-anchored Indic code) to prevent Sarvam
+    from erroneously detecting English and translating code-switched Indic words (e.g. 'Aaj' -> 'Today').
     """
     if not settings.SARVAM_API_KEY or not settings.SARVAM_API_KEY.strip():
         raise ValueError("SARVAM_API_KEY is not set. Please set it in cuboidal/engine/.env")
+
+    # Anchor language_code to prevent auto-translation to English when code-mixing
+    effective_lang = language_code if language_code and language_code != "unknown" else "hi-IN"
 
     headers = {
         "api-subscription-key": settings.SARVAM_API_KEY.strip()
@@ -77,7 +81,7 @@ async def transcribe_audio(
     data = {
         "model": model,
         "mode": mode,
-        "language_code": language_code
+        "language_code": effective_lang
     }
 
     async with httpx.AsyncClient(timeout=30.0) as client:

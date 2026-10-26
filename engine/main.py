@@ -80,6 +80,7 @@ async def get_selection():
 async def handle_dictation(
     audio: UploadFile = File(...),
     user_id: Optional[str] = Form(None),
+    language_code: Optional[str] = Form(None),
     vocabulary: Optional[str] = Form(None),
     snippets: Optional[str] = Form(None),
     current_user: Dict[str, Any] = Depends(get_current_user)
@@ -138,8 +139,15 @@ async def handle_dictation(
         audio_bytes = await audio.read()
         check_audio_size(len(audio_bytes))
 
+        # Anchor language_code to prevent auto-translation to English when code-mixing
+        target_lang = language_code if language_code and language_code != "unknown" else "hi-IN"
+
         stt_start = time.time()
-        raw_text = await transcribe_audio(audio_bytes, filename=audio.filename or "recording.webm")
+        raw_text = await transcribe_audio(
+            audio_bytes, 
+            filename=audio.filename or "recording.webm",
+            language_code=target_lang
+        )
         stt_duration_ms = int((time.time() - stt_start) * 1000)
         print(f"[Cuboidal Pipeline] Acoustic STT Raw: '{raw_text}'")
 
@@ -184,7 +192,13 @@ async def handle_dictation(
 
         # Async real-time log to Supabase
         try:
-            await log_history(mode="dictate", text=final_text, duration_ms=duration_ms, user_id=active_user_id)
+            await log_history(
+                mode="dictate", 
+                text=final_text, 
+                original_text=raw_text, 
+                duration_ms=duration_ms, 
+                user_id=active_user_id
+            )
         except Exception as log_err:
             print(f"[Cuboidal DB] History log error: {log_err}")
 
@@ -213,6 +227,7 @@ async def handle_edit(
     audio: UploadFile = File(...),
     selected_text: str = Form(...),
     user_id: Optional[str] = Form(None),
+    language_code: Optional[str] = Form(None),
     vocabulary: Optional[str] = Form(None),
     snippets: Optional[str] = Form(None),
     current_user: Dict[str, Any] = Depends(get_current_user)
@@ -262,8 +277,14 @@ async def handle_edit(
         audio_bytes = await audio.read()
         check_audio_size(len(audio_bytes))
 
+        target_lang = language_code if language_code and language_code != "unknown" else "hi-IN"
+
         stt_start = time.time()
-        instruction = await transcribe_audio(audio_bytes, filename=audio.filename or "recording.webm")
+        instruction = await transcribe_audio(
+            audio_bytes, 
+            filename=audio.filename or "recording.webm",
+            language_code=target_lang
+        )
         stt_duration_ms = int((time.time() - stt_start) * 1000)
 
         if not instruction or not instruction.strip():

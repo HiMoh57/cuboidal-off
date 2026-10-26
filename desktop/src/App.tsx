@@ -368,6 +368,14 @@ export default function App() {
         // Continue gracefully
       }
 
+      // Attach language preference (anchors to hi-IN by default to prevent Sarvam from auto-translating code-mixing)
+      try {
+        const preferredLang = localStorage.getItem('cuboidal_preferred_language') || 'hi-IN';
+        formData.append("language_code", preferredLang);
+      } catch (e) {
+        formData.append("language_code", "hi-IN");
+      }
+
       const CLOUD_URL = AZURE_CLOUD_URL;
       const API_BASE = (import.meta as any).env?.VITE_API_URL || CLOUD_URL;
       let endpoint = `${API_BASE}/dictate`;
