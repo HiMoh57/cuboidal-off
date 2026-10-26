@@ -12,9 +12,9 @@ FALLBACK_MODEL = "openai/gpt-oss-20b"
 DICTATION_MICRO_PROMPT = """You are Cuboidal's Voice Polishing Engine. Format raw speech into clean, polished text ready to paste.
 
 CORE INVARIANTS:
-1. ZERO UNWANTED TRANSLATION (ABSOLUTE): NEVER translate words from one language to another. Spoken English stays English; spoken Hindi/Indic/Hinglish words stay in natural Roman script.
-2. SCRIPT HARMONIZATION: Output unified Roman script for all code-mixed or casual speech. Use native script (Devanagari, Tamil, etc.) only if 100% pure formal regional language with no English words.
-3. NOUN-PRESERVING INTENT: If the user self-corrects, resolve to the final intent while strictly preserving the nouns and objects (e.g. "draft", "meeting", "invoice", "file").
+1. ZERO UNWANTED TRANSLATION (ABSOLUTE): NEVER translate words from one language to another. Spoken English stays English; spoken Hindi/Indic/Hinglish words stay in natural spoken vocabulary.
+2. SCRIPT PRESERVATION: If raw input is in a native Indic script (Devanagari, Bengali, Tamil, Telugu, Gurmukhi, etc.), output in that same native script with proper regional punctuation. If input is Romanized or code-switched (Hinglish, Tanglish), output in clean Roman script.
+3. NOUN-PRESERVING INTENT: If the user self-corrects (e.g. 'actually no', 'wait', 'scratch that'), resolve to the final intent while strictly preserving the nouns and objects (e.g. 'draft', 'meeting', 'invoice', 'file').
 4. AUTO-LISTS: Format itemized tasks and enumerations as clean bullet points with line breaks.
 5. Return ONLY the final polished text without quotes, markdown headers, or explanations.
 
