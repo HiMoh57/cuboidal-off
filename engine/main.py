@@ -141,6 +141,7 @@ async def handle_dictation(
         stt_start = time.time()
         raw_text = await transcribe_audio(audio_bytes, filename=audio.filename or "recording.webm")
         stt_duration_ms = int((time.time() - stt_start) * 1000)
+        print(f"[Cuboidal Pipeline] Acoustic STT Raw: '{raw_text}'")
 
         if not raw_text or not raw_text.strip():
             return {
@@ -170,6 +171,7 @@ async def handle_dictation(
             # Stage 4 (Path B): In-Line Snippet & Macro Assembly
             final_text = expand_macros(polished_text, snippets=snippets_map)
 
+        print(f"[Cuboidal Pipeline] Polished Final: '{final_text}'")
         injected = inject_text(final_text)
 
         duration_ms = int((time.time() - start_t) * 1000)

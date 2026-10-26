@@ -8,7 +8,7 @@ if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
 # Ensure cuboidal is in path
-sys.path.insert(0, 'cuboidal')
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from engine.pipeline.cleaner import clean_disfluencies
 from engine.pipeline.context import match_vocabulary
