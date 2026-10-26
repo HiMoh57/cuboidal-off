@@ -519,13 +519,29 @@ export default function Dashboard() {
           .eq('id', editingBlock.id)
           .select();
 
-        if (!error && data) {
+        if (!error && data && data.length > 0) {
           setUserBlocks((prev) => {
             const updated = prev.map((b) => (b.id === editingBlock.id ? (data[0] as UserBlock) : b));
             syncBlocksToLocalStorage(updated);
             return updated;
           });
           trackEvent('block_updated', { trigger, category, user_id: user.id });
+        } else {
+          // Optimistic local fallback if table not yet created in Supabase
+          const localBlock: UserBlock = {
+            id: editingBlock.id,
+            user_id: user.id,
+            trigger,
+            content,
+            category,
+            usage_count: editingBlock.usage_count || 0,
+            created_at: editingBlock.created_at || new Date().toISOString()
+          };
+          setUserBlocks((prev) => {
+            const updated = prev.map((b) => (b.id === editingBlock.id ? localBlock : b));
+            syncBlocksToLocalStorage(updated);
+            return updated;
+          });
         }
       } else {
         const { data, error } = await supabase
@@ -533,18 +549,51 @@ export default function Dashboard() {
           .insert([{ user_id: user.id, trigger, content, category }])
           .select();
 
-        if (!error && data) {
+        if (!error && data && data.length > 0) {
           setUserBlocks((prev) => {
             const updated = [data[0] as UserBlock, ...prev];
             syncBlocksToLocalStorage(updated);
             return updated;
           });
           trackEvent('block_created', { trigger, category, user_id: user.id });
+        } else {
+          // Optimistic local fallback if table not yet created in Supabase
+          const localBlock: UserBlock = {
+            id: 'block_' + Date.now(),
+            user_id: user.id,
+            trigger,
+            content,
+            category,
+            usage_count: 0,
+            created_at: new Date().toISOString()
+          };
+          setUserBlocks((prev) => {
+            const updated = [localBlock, ...prev];
+            syncBlocksToLocalStorage(updated);
+            return updated;
+          });
         }
       }
       closeBlockModal();
     } catch (e) {
-      console.error('Failed to save block:', e);
+      console.warn('Block saved with local fallback:', e);
+      const localBlock: UserBlock = {
+        id: editingBlock ? editingBlock.id : 'block_' + Date.now(),
+        user_id: user.id,
+        trigger,
+        content,
+        category,
+        usage_count: 0,
+        created_at: new Date().toISOString()
+      };
+      setUserBlocks((prev) => {
+        const updated = editingBlock
+          ? prev.map((b) => (b.id === editingBlock.id ? localBlock : b))
+          : [localBlock, ...prev];
+        syncBlocksToLocalStorage(updated);
+        return updated;
+      });
+      closeBlockModal();
     }
   };
 
@@ -552,15 +601,13 @@ export default function Dashboard() {
     if (!user) return;
     try {
       await supabase.from('user_blocks').delete().eq('id', id);
-      setUserBlocks((prev) => {
-        const updated = prev.filter((b) => b.id !== id);
-        syncBlocksToLocalStorage(updated);
-        return updated;
-      });
-      trackEvent('block_deleted', { block_id: id, user_id: user.id });
-    } catch (e) {
-      console.error('Failed to delete block:', e);
-    }
+    } catch (e) {}
+    setUserBlocks((prev) => {
+      const updated = prev.filter((b) => b.id !== id);
+      syncBlocksToLocalStorage(updated);
+      return updated;
+    });
+    trackEvent('block_deleted', { block_id: id, user_id: user.id });
   };
 
   const handleCopyBlock = (content: string, id: string) => {
