@@ -56,7 +56,7 @@ class TextProcessRequest(BaseModel):
 async def health():
     return {
         "status": "ok",
-        "version": "1.0.0",
+        "version": "1.0.4",
         "service": "Cuboidal Engine"
     }
 
