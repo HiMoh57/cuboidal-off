@@ -16,7 +16,7 @@ from engine.pipeline.cleaner import clean_disfluencies
 from engine.pipeline.context import match_vocabulary
 from engine.pipeline.macros import check_standalone_macro, expand_macros
 from engine.native.injector import inject_text, capture_selection
-from engine.db.supabase_logger import log_history, get_user_vocabulary
+from engine.db.supabase_logger import log_history, get_user_vocabulary, get_user_snippets
 from engine.auth.security import get_current_user
 from engine.security.rate_limiter import check_rate_limit, check_audio_size
 
@@ -124,6 +124,12 @@ async def handle_dictation(
             parsed_snippets = json.loads(snippets)
             if isinstance(parsed_snippets, dict):
                 snippets_map = {str(k).strip(): str(v).strip() for k, v in parsed_snippets.items()}
+        except Exception:
+            pass
+
+    if not snippets_map and active_user_id:
+        try:
+            snippets_map = await get_user_snippets(active_user_id)
         except Exception:
             pass
 

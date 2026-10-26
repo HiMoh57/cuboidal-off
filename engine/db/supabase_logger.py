@@ -44,6 +44,7 @@ async def log_history(
         print(f"[Supabase Log] Warning: unable to sync history: {e}")
 
 _vocab_cache: dict = {}
+_snippets_cache: dict = {}
 
 async def get_user_vocabulary(user_id: str) -> list:
     """
@@ -76,3 +77,41 @@ async def get_user_vocabulary(user_id: str) -> list:
     except Exception as e:
         print(f"[Supabase Vocab] Fetch error: {e}")
     return []
+
+async def get_user_snippets(user_id: str) -> dict:
+    """
+    Fetches custom blocks & snippets for a user from Supabase.
+    Includes 60-second in-memory TTL cache to minimize database roundtrips.
+    Returns {trigger: content}.
+    """
+    import time
+    if not user_id or not settings.SUPABASE_URL or not settings.SUPABASE_SERVICE_ROLE_KEY:
+        return {}
+
+    now = time.time()
+    if user_id in _snippets_cache:
+        cached_time, cached_snippets = _snippets_cache[user_id]
+        if now - cached_time < 60:
+            return cached_snippets
+
+    url = f"{settings.SUPABASE_URL.rstrip('/')}/rest/v1/user_blocks?user_id=eq.{user_id}&select=trigger,content"
+    headers = {
+        "apikey": settings.SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=2.5) as client:
+            res = await client.get(url, headers=headers)
+            if res.status_code == 200:
+                data = res.json()
+                snippets = {
+                    row["trigger"].strip(): row["content"].strip()
+                    for row in data
+                    if row.get("trigger") and row.get("content")
+                }
+                _snippets_cache[user_id] = (now, snippets)
+                return snippets
+    except Exception as e:
+        print(f"[Supabase Snippets] Fetch error: {e}")
+    return {}
+

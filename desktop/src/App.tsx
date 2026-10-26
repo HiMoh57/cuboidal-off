@@ -376,6 +376,16 @@ export default function App() {
         // Continue gracefully
       }
 
+      // Attach user's custom snippets / blocks
+      try {
+        const cachedSnippets = localStorage.getItem('cuboidal_custom_snippets');
+        if (cachedSnippets) {
+          formData.append("snippets", cachedSnippets);
+        }
+      } catch (e) {
+        // Continue gracefully
+      }
+
       const CLOUD_URL = AZURE_CLOUD_URL;
       const API_BASE = (import.meta as any).env?.VITE_API_URL || CLOUD_URL;
       let endpoint = `${API_BASE}/dictate`;
