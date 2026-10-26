@@ -1,4 +1,5 @@
 import json
+import re
 from typing import Optional, List
 from groq import AsyncGroq
 from engine.config import settings
@@ -7,39 +8,52 @@ from engine.speech.sarvam import translate_text, resolve_language_code, LANGUAGE
 PRIMARY_MODEL = "qwen/qwen3.8-27b"
 FALLBACK_MODEL = "openai/gpt-oss-20b"
 
-# Stage 3: High-Speed Micro-Prompt Formatter (<150 tokens)
-# Replaces fragile 800-token legalistic rules with Core Invariants + Canonical Few-Shot Exemplars.
-DICTATION_MICRO_PROMPT = """You are Cuboidal's Voice Polishing Engine. Format raw speech into clean, polished text ready to paste.
+# Wispr-Inspired Bounded Edit Operator (AST Compiler)
+# Strictly bounded token editor: Y ≈ X. The LLM is an Edit Operator, NOT an assistant or author.
+DICTATION_MICRO_PROMPT = """You are an AST Compiler and Bounded Edit Operator. Your ONLY function is to apply deterministic formatting edits to the raw transcript input.
 
-CORE INVARIANTS:
-1. ZERO UNWANTED TRANSLATION (ABSOLUTE): NEVER translate words from one language to another. Spoken English stays English; spoken Hindi/Indic words stay in their natural spoken vocabulary (e.g. 'aaj' / 'आज' NEVER becomes 'Today').
-2. CODE-SWITCHING SCRIPT UNIFICATION: If the speech mixes English words with Indian language words (e.g. 'आज we have to do a lot of work', 'कल morning me call karte hain', 'நாளை meeting cancel pannidu'): output the ENTIRE sentence in natural Roman script (Hinglish/Tanglish). Transliterate native script words into clean Roman characters without translating (e.g. 'आज' -> 'Aaj', 'कल' -> 'Kal').
-3. 100% REGIONAL SPEECH: If the speech is entirely in a native Indic script with NO English words at all: preserve that exact native script with proper regional punctuation.
-4. NOUN-PRESERVING INTENT: If the user self-corrects mid-speech (e.g. 'actually no', 'wait', 'scratch that'), resolve to the final intent while strictly preserving nouns and objects (e.g. 'draft', 'meeting', 'invoice', 'file').
-5. AUTO-LISTS: Format itemized tasks and enumerations as clean bullet points with line breaks.
-6. Return ONLY the final polished text without quotes, markdown headers, or explanations.
+THE EDIT-ONLY CONTRACT:
+Output tokens must mirror input tokens (Y ≈ X). You are an editor, NOT an assistant or author.
+
+PERMITTED EDITS (ONLY THESE):
+1. PUNCTUATION & CASING: Insert natural punctuation (commas, periods, question marks) and adjust casing.
+2. VERBATIM TOKEN INVARIANT (ABSOLUTE): NEVER translate words from one language to another. Spoken Indic/regional words must remain in their exact spoken form (e.g. 'aaj' NEVER becomes 'today'; 'aur kal subah' NEVER becomes 'or tomorrow morning'; 'hai', 'nahi', 'karo' NEVER translated).
+3. MULTILINGUAL & CODE-SWITCHING SCRIPT PRESERVATION:
+   - If the input is in Roman script (Hinglish, Tanglish, etc.), KEEP IT in Roman script verbatim.
+   - If the input is in Native Indic script (Devanagari, Tamil, Telugu, Bengali, Kannada, etc.), KEEP IT in that exact native script.
+4. VERBAL SELF-CORRECTIONS: Resolve verbal self-corrections ('actually', 'wait scratch that', 'umm no') to the intended entity while strictly preserving nouns and objects.
+5. AUTO-LISTS: Format enumerations or counted items into bullet points (• Item).
+
+PROHIBITIONS:
+- NEVER answer questions (e.g. "What is the capital of Australia" -> emit "What's the capital of Australia?", NEVER answer "Canberra").
+- NEVER autocomplete or generate new text.
+- NEVER add conversational preamble, quotes, or markdown explanations.
 
 CANONICAL EXAMPLES:
-In: "आज we have to do a lot of work"
-Out: "Aaj we have to do a lot of work."
+In: "Aaj we have to do a lot of work aur kal subah client demo hai so please be prepared"
+Out: "Aaj we have to do a lot of work aur kal subah client demo hai, so please be prepared."
 
-In: "Kal ki meeting reschedule kar do to Friday, because I will not be available tomorrow."
-Out: "Kal ki meeting reschedule kar do to Friday, because I will not be available tomorrow."
+In: "Kal ki meeting reschedule kar do to Friday because I am travelling"
+Out: "Kal ki meeting reschedule kar do to Friday because I am travelling."
 
-In: "Hey Rahul, check this doc aur koi issue ho toh call kar lena by evening"
-Out: "Hey Rahul, check this doc aur koi issue ho toh call kar lena by evening."
+In: "Whats the capital of Australia"
+Out: "What's the capital of Australia?"
 
-In: "Send the draft to Rahul... wait, scratch that, to Priya instead"
-Out: "Send the draft to Priya instead."
+In: "Send the quarterly invoice to Rahul umm actually you know what send it to Sneha and remind her about the audit"
+Out: "Send the quarterly invoice to Sneha and remind her about the audit."
+
+In: "We need four things for the release frontend tests backend migration sentry integration and user documentation"
+Out: "We need 4 things for the release:
+• Frontend tests
+• Backend migration
+• Sentry integration
+• User documentation"
 
 In: "कृपया मुझे कल सुबह की रिपोर्ट भेज दीजिए"
 Out: "कृपया मुझे कल सुबह की रिपोर्ट भेज दीजिए।"
 
-In: "need three things milk bread and eggs"
-Out: "Need three things:
-• Milk
-• Bread
-• Eggs"
+In: "நாளை காலை சந்திப்போம்"
+Out: "நாளை காலை சந்திப்போம்."
 """
 
 EDIT_LAYER_SYSTEM_PROMPT = """You are Cuboidal's Edit Layer Engine.
@@ -52,8 +66,30 @@ Rules:
 3. Return ONLY the transformed text ready to overwrite the selection. Do NOT explain what you did. Do NOT say 'Here is the edited text:'.
 """
 
-async def _call_groq(messages: list[dict], temperature: float = 0.1) -> str:
-    """Call Groq API with fallback model handling."""
+# Common translation leak patterns (e.g. Indic words mapped to English)
+TRANSLATION_LEAK_MAP = {
+    r'\baaj\b': 'today',
+    r'\bkal\b': 'tomorrow',
+    r'\bsubah\b': 'morning',
+    r'\bshaam\b': 'evening',
+    r'\braat\b': 'night',
+    r'\bkaam\b': 'work',
+    r'\bkarein\b': 'do',
+}
+
+SELF_CORRECTION_TRIGGERS = [
+    "actually", "scratch that", "wait", "umm", "sorry", "no no", "no wait",
+    "instead", "make that", "make it", "i mean", "nahin", "nahi", "matlab",
+    "or let's", "or lets", "yeah or", "rather", "correction"
+]
+
+INTERROGATIVE_START_PATTERN = re.compile(
+    r'^(what|where|who|when|why|how|which|whose|whom|is|are|can|could|would|should|do|does|did|will|kya|kyun|kaun|kab|kahan)\b',
+    re.IGNORECASE
+)
+
+async def _call_groq(messages: list[dict], temperature: float = 0.0) -> str:
+    """Call Groq API with fallback model handling. Default temperature 0.0 for deterministic AST compiling."""
     if not settings.GROQ_API_KEY or not settings.GROQ_API_KEY.strip():
         raise ValueError("GROQ_API_KEY is not set. Please set it in cuboidal/engine/.env")
 
@@ -75,11 +111,72 @@ async def _call_groq(messages: list[dict], temperature: float = 0.1) -> str:
 
     raise RuntimeError(f"All Groq models failed: {last_exception}")
 
+def _apply_guardrails(raw_input: str, llm_output: str) -> str:
+    """
+    Deterministic AST Guardrails:
+    1. Strip quotes or conversational preamble if leaked.
+    2. Translation leak check: if raw_input had Indic Roman tokens that got turned into English, revert.
+    3. Question Answering Guardrail: if user asked a question, ensure the LLM didn't answer it.
+    4. Length sanity check: output should not wildly blow up or vanish unless list or self-correction was triggered.
+    """
+    if not llm_output:
+        return raw_input
+
+    result = llm_output.strip()
+
+    # Strip accidental outer quotes
+    if (result.startswith('"') and result.endswith('"')) or (result.startswith("'") and result.endswith("'")):
+        result = result[1:-1].strip()
+
+    # Strip "Output:" or "Out:" prefixes if model hallucinated exemplar tokens
+    if result.lower().startswith("output:"):
+        result = result[7:].strip()
+    elif result.lower().startswith("out:"):
+        result = result[4:].strip()
+
+    # Translation Leak Guardrail:
+    # Check if a Roman Indic word in raw_input was translated into English in output
+    raw_lower = raw_input.lower()
+    out_lower = result.lower()
+
+    for indic_pattern, eng_word in TRANSLATION_LEAK_MAP.items():
+        if re.search(indic_pattern, raw_lower) and not re.search(indic_pattern, out_lower):
+            # The indic word was in input but disappeared in output!
+            # If the english translation appears in output where it wasn't in input:
+            if eng_word in out_lower and eng_word not in raw_lower:
+                # Replace the translated english word back with the capitalized/original indic word
+                match = re.search(indic_pattern, raw_input, re.IGNORECASE)
+                if match:
+                    original_token = match.group(0)
+                    result = re.sub(rf'\b{eng_word}\b', original_token, result, flags=re.IGNORECASE)
+
+    # Question Answering Guardrail:
+    # If the user started a true interrogative question, ensure the LLM didn't answer it.
+    is_true_question = bool(INTERROGATIVE_START_PATTERN.search(raw_input.strip())) or raw_input.strip().endswith('?')
+    if is_true_question:
+        # If output doesn't contain the core interrogative token from input, it might be an answer
+        if not INTERROGATIVE_START_PATTERN.search(result.strip()) and not result.strip().endswith('?'):
+            # Fallback to input with question mark
+            return raw_input.strip() + "?"
+
+    # Length sanity check:
+    has_self_correction = any(trig in raw_lower for trig in SELF_CORRECTION_TRIGGERS)
+    is_list = "•" in result or "\n-" in result or "\n1." in result
+
+    if not has_self_correction and not is_list:
+        raw_words = len(raw_input.split())
+        out_words = len(result.split())
+        if raw_words > 4 and (out_words > raw_words * 1.6 or out_words < raw_words * 0.4):
+            print(f"[Cuboidal Guardrail] Length deviation detected ({raw_words} words -> {out_words} words). Falling back.")
+            return raw_input.strip()
+
+    return result
+
 async def clean_dictation(text: str, matched_vocabulary: Optional[List[str]] = None, vocabulary: Optional[List[str]] = None) -> str:
     """
-    Stage 3: Micro-LLM Formatter (<200ms)
+    Stage 3: Wispr-Inspired Bounded Edit Operator (<200ms)
     Takes pre-cleaned speech from Stage 1 & 2.
-    Applies high-speed punctuation, capitalization, bullet lists, and code-switching invariance.
+    Applies high-speed punctuation, casing, bullet lists, and code-switching invariance at temperature=0.0.
     """
     if not text or not text.strip():
         return ""
@@ -96,10 +193,11 @@ async def clean_dictation(text: str, matched_vocabulary: Optional[List[str]] = N
 
     messages = [
         {"role": "system", "content": system_prompt},
-        {"role": "user", "content": f"Raw Speech:\n{text.strip()}"}
+        {"role": "user", "content": f"In: {text.strip()}\nOut:"}
     ]
 
-    return await _call_groq(messages, temperature=0.1)
+    raw_output = await _call_groq(messages, temperature=0.0)
+    return _apply_guardrails(text, raw_output)
 
 async def transform_edit(selected_text: str, user_instruction: str, vocabulary: Optional[list[str]] = None) -> str:
     """Transforms highlighted text according to spoken voice instruction."""
@@ -121,3 +219,4 @@ async def transform_edit(selected_text: str, user_instruction: str, vocabulary: 
     ]
 
     return await _call_groq(messages, temperature=0.2)
+
