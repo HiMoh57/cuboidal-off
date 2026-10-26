@@ -53,7 +53,7 @@ if (posthogKey) {
         $host: 'app.cuboidal.ai',
         platform: 'windows',
         app_name: 'Cuboidal Desktop',
-        app_version: '1.0.0',
+        app_version: '1.0.4',
       });
 
       // Fire initial $pageview as soon as PostHog client is loaded
@@ -67,6 +67,7 @@ if (posthogKey) {
 if (sentryDsn) {
   Sentry.init({
     dsn: sentryDsn,
+    release: 'cuboidal-desktop@1.0.4',
     integrations: [],
     tracesSampleRate: 1.0,
   });
