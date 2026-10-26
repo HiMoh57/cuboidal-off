@@ -1,14 +1,16 @@
 from typing import Optional, Dict, Any
 import time
 import json
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends
+import base64
+import asyncio
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import uvicorn
 
 import sentry_sdk
 from engine.config import settings
-from engine.speech.sarvam import transcribe_audio
+from engine.speech.sarvam import transcribe_audio, SarvamRealtimeStream
 from engine.llm.processor import clean_dictation, transform_edit
 from engine.pipeline.cleaner import clean_disfluencies
 from engine.pipeline.context import match_vocabulary
@@ -324,6 +326,162 @@ async def handle_edit(
 async def trigger_inject(req: InjectRequest):
     success = inject_text(req.text)
     return {"success": success}
+
+
+@app.websocket("/ws/dictate")
+async def websocket_dictate(websocket: WebSocket):
+    """
+    Real-time streaming WebSocket endpoint for dictation:
+    1. Connects to Sarvam's realtime streaming STT (saaras:v4, 16kHz linear16 PCM, manual flush).
+    2. Receives client audio chunks (base64 PCM) and pushes to Sarvam.
+    3. Forwards live interim transcripts (transcript.partial) to client.
+    4. On flush, receives final transcript, executes 4-stage pipeline, and emits final polished text.
+    """
+    await websocket.accept()
+    sarvam_stream: Optional[SarvamRealtimeStream] = None
+    receive_task: Optional[asyncio.Task] = None
+    final_transcript_event = asyncio.Event()
+    final_raw_holder = {"text": "", "error": None}
+
+    session_config = {
+        "user_id": None,
+        "vocabulary": [],
+        "snippets": {},
+        "language_code": "auto"
+    }
+
+    async def forward_sarvam_events():
+        nonlocal sarvam_stream
+        try:
+            async for event in sarvam_stream.receive_events():
+                event_type = event.get("event")
+                if event_type == "transcript.partial":
+                    await websocket.send_json({
+                        "type": "partial",
+                        "text": event.get("text", "")
+                    })
+                elif event_type == "transcript.final":
+                    final_raw_holder["text"] = event.get("text", "")
+                    final_transcript_event.set()
+                elif event_type == "error":
+                    final_raw_holder["error"] = event.get("message", "Sarvam streaming error")
+                    await websocket.send_json({
+                        "type": "error",
+                        "code": event.get("code"),
+                        "message": event.get("message")
+                    })
+                    final_transcript_event.set()
+        except Exception as e:
+            final_raw_holder["error"] = str(e)
+            final_transcript_event.set()
+
+    try:
+        while True:
+            raw_msg = await websocket.receive_text()
+            msg = json.loads(raw_msg)
+            msg_type = msg.get("type")
+
+            if msg_type == "start":
+                session_config["user_id"] = msg.get("user_id")
+                session_config["vocabulary"] = msg.get("vocabulary", [])
+                session_config["snippets"] = msg.get("snippets", {})
+                session_config["language_code"] = msg.get("language_code", "auto")
+
+                sarvam_stream = SarvamRealtimeStream(
+                    model="saaras:v4",
+                    language_code=session_config["language_code"],
+                    mode="codemix",
+                    sample_rate=16000
+                )
+                await sarvam_stream.connect()
+                receive_task = asyncio.create_task(forward_sarvam_events())
+                await websocket.send_json({
+                    "type": "ready",
+                    "request_id": sarvam_stream.request_id
+                })
+
+            elif msg_type == "audio":
+                if not sarvam_stream:
+                    sarvam_stream = SarvamRealtimeStream(
+                        model="saaras:v4",
+                        language_code=session_config["language_code"],
+                        mode="codemix",
+                        sample_rate=16000
+                    )
+                    await sarvam_stream.connect()
+                    receive_task = asyncio.create_task(forward_sarvam_events())
+
+                b64_data = msg.get("data", "")
+                if b64_data:
+                    pcm_bytes = base64.b64decode(b64_data)
+                    await sarvam_stream.send_audio_chunk(pcm_bytes)
+
+            elif msg_type == "flush":
+                if sarvam_stream:
+                    await sarvam_stream.flush()
+                    try:
+                        await asyncio.wait_for(final_transcript_event.wait(), timeout=6.0)
+                    except asyncio.TimeoutError:
+                        pass
+
+                    raw_text = final_raw_holder["text"]
+                    if not raw_text.strip():
+                        await websocket.send_json({
+                            "type": "final",
+                            "success": False,
+                            "text": "",
+                            "message": "No speech detected"
+                        })
+                        continue
+
+                    # Execute Decoupled 4-Stage Voice Pipeline
+                    standalone_match = check_standalone_macro(raw_text, session_config["snippets"])
+                    if standalone_match:
+                        final_text = standalone_match
+                    else:
+                        cleaned = clean_disfluencies(raw_text)
+                        matched_vocab = match_vocabulary(cleaned, session_config["vocabulary"])
+                        polished = await clean_dictation(cleaned, active_vocabulary=matched_vocab)
+                        final_text = expand_macros(polished, session_config["snippets"])
+
+                    injected = inject_text(final_text)
+
+                    asyncio.create_task(log_history(
+                        mode="dictate",
+                        text=final_text,
+                        original_text=raw_text,
+                        user_id=session_config["user_id"]
+                    ))
+
+                    await websocket.send_json({
+                        "type": "final",
+                        "success": True,
+                        "text": final_text,
+                        "raw_transcript": raw_text,
+                        "injected": injected
+                    })
+
+                    final_transcript_event.clear()
+                    final_raw_holder["text"] = ""
+                    final_raw_holder["error"] = None
+
+            elif msg_type == "end":
+                break
+
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:
+        print(f"[Cuboidal WebSocket] Error: {e}")
+        try:
+            await websocket.send_json({"type": "error", "message": str(e)})
+        except Exception:
+            pass
+    finally:
+        if receive_task:
+            receive_task.cancel()
+        if sarvam_stream:
+            await sarvam_stream.close()
+
 
 if __name__ == "__main__":
     uvicorn.run("engine.main:app", host=settings.HOST, port=settings.PORT, reload=True)

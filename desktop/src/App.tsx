@@ -62,10 +62,66 @@ export default function App() {
   const animFrameRef = useRef<number | null>(null);
   const rmsRef = useRef<number>(0);
 
+  // Phase 3: Pause-Resilient Audio Engine & Realtime Streaming Buffers
+  const preRollBufferRef = useRef<Blob[]>([]);
+  const preRollStreamRef = useRef<MediaStream | null>(null);
+  const preRollRecorderRef = useRef<MediaRecorder | null>(null);
+  const activeSocketRef = useRef<WebSocket | null>(null);
+  const socketReadyRef = useRef<boolean>(false);
+  const streamingDoneRef = useRef<boolean>(false);
+
   // Keep ref synchronized with state
   useEffect(() => {
     dockStateRef.current = dockState;
   }, [dockState]);
+
+  // Phase 3: Continuous 200ms Circular Pre-Roll Audio Buffer
+  useEffect(() => {
+    let isCancelled = false;
+
+    const initPreRoll = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (isCancelled) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        preRollStreamRef.current = stream;
+        const recorder = new MediaRecorder(stream);
+        preRollRecorderRef.current = recorder;
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) {
+            preRollBufferRef.current.push(e.data);
+            // Maintain last 200ms-300ms window (2 to 3 slices of 100ms)
+            if (preRollBufferRef.current.length > 3) {
+              preRollBufferRef.current.shift();
+            }
+          }
+        };
+
+        recorder.start(100); // 100ms slice interval
+      } catch (err) {
+        console.warn("[Cuboidal Pre-Roll] Buffer initialization deferred:", err);
+      }
+    };
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        initPreRoll();
+      }
+    });
+
+    return () => {
+      isCancelled = true;
+      if (preRollRecorderRef.current && preRollRecorderRef.current.state !== 'inactive') {
+        try { preRollRecorderRef.current.stop(); } catch (e) {}
+      }
+      if (preRollStreamRef.current) {
+        preRollStreamRef.current.getTracks().forEach(t => t.stop());
+      }
+    };
+  }, []);
 
   // Waveform Physics Loop (60 FPS)
   useEffect(() => {
@@ -123,13 +179,109 @@ export default function App() {
       };
       checkAudioLevel();
 
-      // Setup MediaRecorder
+      // Pre-seed audio chunks with the 200ms circular pre-roll buffer
+      audioChunksRef.current = [...preRollBufferRef.current];
+      streamingDoneRef.current = false;
+
+      // Setup MediaRecorder with 100ms chunks for live streaming
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
-      audioChunksRef.current = [];
 
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      // Attempt WebSocket connection to Sarvam Realtime endpoint via Engine proxy
+      const CLOUD_URL = AZURE_CLOUD_URL;
+      const API_BASE = (import.meta as any).env?.VITE_API_URL || CLOUD_URL;
+      const wsUrl = `${API_BASE.replace(/^http/, 'ws')}/ws/dictate`;
+      let wsFailed = false;
+
+      if (!isEditMode) {
+        try {
+          const ws = new WebSocket(wsUrl);
+          activeSocketRef.current = ws;
+          socketReadyRef.current = false;
+
+          ws.onopen = async () => {
+            let activeUserId: string | null = null;
+            let vocabList: string[] = [];
+            let snippetsMap: Record<string, string> = {};
+
+            try {
+              const { data: sessionData } = await supabase.auth.getSession();
+              activeUserId = sessionData?.session?.user?.id || null;
+              const cachedVocab = localStorage.getItem('cuboidal_custom_vocabulary');
+              if (cachedVocab) vocabList = JSON.parse(cachedVocab);
+              const cachedSnippets = localStorage.getItem('cuboidal_custom_snippets');
+              if (cachedSnippets) snippetsMap = JSON.parse(cachedSnippets);
+            } catch (e) {}
+
+            ws.send(JSON.stringify({
+              type: "start",
+              user_id: activeUserId,
+              vocabulary: vocabList,
+              snippets: snippetsMap,
+              language_code: "auto"
+            }));
+          };
+
+          ws.onmessage = async (event) => {
+            try {
+              const data = JSON.parse(event.data);
+              if (data.type === "ready") {
+                socketReadyRef.current = true;
+              } else if (data.type === "final" && data.success) {
+                streamingDoneRef.current = true;
+                const textToInject = data.text || "";
+                if (textToInject && !data.injected && window.cuboidalAPI?.invoke) {
+                  try {
+                    await window.cuboidalAPI.invoke('native-inject', textToInject);
+                  } catch (e) {}
+                }
+                trackEvent('dictation_completed', {
+                  word_count: textToInject.split(/\s+/).filter(Boolean).length,
+                  mode: 'streaming'
+                });
+                setDockState('success');
+                setTimeout(() => {
+                  setDockState('idle');
+                  selectedTextRef.current = '';
+                }, 450);
+              }
+            } catch (e) {}
+          };
+
+          ws.onerror = () => {
+            wsFailed = true;
+          };
+          ws.onclose = () => {
+            socketReadyRef.current = false;
+          };
+        } catch (e) {
+          wsFailed = true;
+        }
+      }
+
+      mediaRecorder.ondataavailable = async (e) => {
+        if (e.data.size > 0) {
+          audioChunksRef.current.push(e.data);
+
+          // Stream chunk over WebSocket if active and connected
+          if (activeSocketRef.current && socketReadyRef.current && !wsFailed) {
+            try {
+              const arrayBuffer = await e.data.arrayBuffer();
+              const bytes = new Uint8Array(arrayBuffer);
+              let binary = '';
+              for (let i = 0; i < bytes.byteLength; i++) {
+                binary += String.fromCharCode(bytes[i]);
+              }
+              const base64 = btoa(binary);
+              activeSocketRef.current.send(JSON.stringify({
+                type: "audio",
+                data: base64
+              }));
+            } catch (streamErr) {
+              wsFailed = true;
+            }
+          }
+        }
       };
 
       mediaRecorder.onstop = async () => {
@@ -140,12 +292,31 @@ export default function App() {
           audioContextRef.current = null;
         }
 
+        // If streaming WebSocket was active and ready, send flush
+        if (activeSocketRef.current && socketReadyRef.current && !wsFailed && !isEditMode) {
+          try {
+            activeSocketRef.current.send(JSON.stringify({ type: "flush" }));
+            // Give streaming up to 3 seconds to deliver final text
+            setTimeout(() => {
+              if (!streamingDoneRef.current && dockStateRef.current === 'processing') {
+                const mimeType = mediaRecorder.mimeType || 'audio/webm';
+                const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
+                handleAudioProcess(audioBlob, isEditMode);
+              }
+            }, 3000);
+            return;
+          } catch (e) {
+            wsFailed = true;
+          }
+        }
+
+        // Resilient Fallback: Synchronous REST endpoint
         const mimeType = mediaRecorder.mimeType || 'audio/webm';
         const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
         await handleAudioProcess(audioBlob, isEditMode);
       };
 
-      mediaRecorder.start();
+      mediaRecorder.start(100); // 100ms time slice
       setDockState(isEditMode ? 'edit' : 'dictation');
     } catch (err) {
       console.error("[Cuboidal Dock] Microphone access error:", err);
@@ -156,7 +327,12 @@ export default function App() {
   const stopRecording = () => {
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
       setDockState('processing');
-      mediaRecorderRef.current.stop();
+      // Phase 3: 250ms trailing audio buffer to prevent chopping trailing syllables
+      setTimeout(() => {
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+          mediaRecorderRef.current.stop();
+        }
+      }, 250);
     }
   };
 

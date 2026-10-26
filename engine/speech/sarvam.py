@@ -1,10 +1,14 @@
 import io
-from typing import Optional, Dict, Any
+import json
+import base64
+from typing import Optional, Dict, Any, AsyncGenerator
 import httpx
+from websockets.asyncio.client import connect as ws_connect
 from engine.config import settings
 
 SARVAM_STT_URL = "https://api.sarvam.ai/speech-to-text"
 SARVAM_TRANSLATE_URL = "https://api.sarvam.ai/translate"
+SARVAM_REALTIME_WS_URL = "wss://api.sarvam.ai/speech-to-text-realtime/ws"
 
 LANGUAGE_CODE_MAP = {
     # 22 Official Scheduled Indian Languages + English
@@ -144,3 +148,79 @@ async def translate_text(
         result = response.json()
         translated = result.get("translated_text") or result.get("text") or ""
         return translated.strip()
+
+
+class SarvamRealtimeStream:
+    """
+    Manages a real-time streaming WebSocket connection to Sarvam AI's Realtime STT endpoint.
+    Uses saaras:v4, 16kHz linear16 PCM, manual endpointing with flush for instant turn completion.
+    """
+    def __init__(
+        self,
+        model: str = "saaras:v4",
+        language_code: str = "auto",
+        mode: str = "codemix",
+        sample_rate: int = 16000
+    ):
+        self.model = model
+        self.language_code = language_code
+        self.mode = mode
+        self.sample_rate = sample_rate
+        self.ws = None
+        self.request_id = None
+        self._connected = False
+
+    async def connect(self) -> Dict[str, Any]:
+        if not settings.SARVAM_API_KEY or not settings.SARVAM_API_KEY.strip():
+            raise ValueError("SARVAM_API_KEY is not set.")
+
+        query_params = (
+            f"?model={self.model}"
+            f"&sample_rate={self.sample_rate}"
+            f"&language_code={self.language_code}"
+            f"&endpointing=manual"
+            f"&mode={self.mode}"
+        )
+        url = f"{SARVAM_REALTIME_WS_URL}{query_params}"
+        headers = {"api-subscription-key": settings.SARVAM_API_KEY.strip()}
+
+        self.ws = await ws_connect(url, additional_headers=headers)
+        init_raw = await self.ws.recv()
+        init_data = json.loads(init_raw)
+        if init_data.get("event") == "session.begin":
+            self.request_id = init_data.get("request_id")
+            self._connected = True
+        return init_data
+
+    async def send_audio_chunk(self, pcm_bytes: bytes):
+        if not self._connected or not self.ws:
+            raise RuntimeError("WebSocket not connected to Sarvam")
+        b64_audio = base64.b64encode(pcm_bytes).decode("ascii")
+        await self.ws.send(json.dumps({"event": "audio_input", "audio": b64_audio}))
+
+    async def flush(self):
+        if not self._connected or not self.ws:
+            return
+        await self.ws.send(json.dumps({"event": "flush"}))
+
+    async def receive_events(self) -> AsyncGenerator[Dict[str, Any], None]:
+        """Yields server events: transcript.partial, transcript.final, error, etc."""
+        if not self._connected or not self.ws:
+            return
+        try:
+            async for raw in self.ws:
+                data = json.loads(raw)
+                yield data
+        except Exception:
+            pass
+
+    async def close(self):
+        self._connected = False
+        if self.ws:
+            try:
+                await self.ws.send(json.dumps({"event": "end"}))
+                await self.ws.close()
+            except Exception:
+                pass
+            self.ws = None
+
