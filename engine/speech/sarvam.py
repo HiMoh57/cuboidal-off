@@ -1,10 +1,33 @@
 import io
+import os
 import json
 import base64
-from typing import Optional, Dict, Any, AsyncGenerator
+import asyncio
+import subprocess
+import shutil
+from typing import Optional, Dict, Any, AsyncGenerator, List
 import httpx
 from websockets.asyncio.client import connect as ws_connect
 from engine.config import settings
+
+# Initialize FFmpeg & PyDub for pause-aware audio segmentation
+FFMPEG_PATH: Optional[str] = None
+try:
+    import imageio_ffmpeg
+    FFMPEG_PATH = imageio_ffmpeg.get_ffmpeg_exe()
+    os.environ["PATH"] += os.pathsep + os.path.dirname(FFMPEG_PATH)
+except Exception:
+    FFMPEG_PATH = shutil.which("ffmpeg")
+
+HAS_AUDIO_SEGMENTATION = False
+try:
+    from pydub import AudioSegment
+    from pydub.silence import detect_silence
+    if FFMPEG_PATH:
+        AudioSegment.converter = FFMPEG_PATH
+    HAS_AUDIO_SEGMENTATION = True
+except Exception:
+    HAS_AUDIO_SEGMENTATION = False
 
 SARVAM_STT_URL = "https://api.sarvam.ai/speech-to-text"
 SARVAM_TRANSLATE_URL = "https://api.sarvam.ai/translate"
@@ -49,32 +72,134 @@ def resolve_language_code(language_name: str) -> str:
     """Resolves language name (e.g. 'marathi') to Sarvam language code (e.g. 'mr-IN')."""
     return LANGUAGE_CODE_MAP.get(language_name.lower().strip(), "hi-IN")
 
-async def transcribe_audio(
-    audio_bytes: bytes, 
+
+def load_audio_segment(audio_bytes: bytes, filename: str = "audio.webm") -> Optional["AudioSegment"]:
+    """
+    Robustly decodes audio bytes (WebM, WAV, MP3, etc.) into a pydub AudioSegment.
+    Uses Python's standard wave library for WAV, or invokes ffmpeg pipe for WebM/Opus.
+    Does NOT depend on ffprobe being present in the system.
+    """
+    if not HAS_AUDIO_SEGMENTATION:
+        return None
+
+    # Fast path for WAV: standard wave library
+    if filename.endswith(".wav") or audio_bytes.startswith(b"RIFF"):
+        try:
+            return AudioSegment.from_wav(io.BytesIO(audio_bytes))
+        except Exception:
+            pass
+
+    # Pipe conversion for WebM / Opus or any other audio format via FFmpeg
+    if FFMPEG_PATH:
+        try:
+            proc = subprocess.Popen(
+                [FFMPEG_PATH, "-y", "-i", "pipe:0", "-f", "wav", "pipe:1"],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE
+            )
+            out, _ = proc.communicate(input=audio_bytes, timeout=20)
+            if proc.returncode == 0 and out:
+                return AudioSegment.from_wav(io.BytesIO(out))
+        except Exception as e:
+            print(f"[Cuboidal Audio] FFmpeg pipe decode error: {e}")
+
+    # Fallback to standard pydub from_file
+    try:
+        return AudioSegment.from_file(io.BytesIO(audio_bytes))
+    except Exception:
+        return None
+
+
+def split_audio_into_chunks(
+    audio: "AudioSegment",
+    min_chunk_ms: int = 16000,
+    max_chunk_ms: int = 24000,
+    silence_thresh_offset: float = 14.0,
+    overlap_ms: int = 600
+) -> List["AudioSegment"]:
+    """
+    Splits an audio segment into chunks of at most max_chunk_ms (e.g. 24s).
+    Searches for natural silence pauses in [min_chunk_ms, max_chunk_ms].
+    If no pause is found (continuous speech), cuts at the quietest 200ms slice with overlap.
+    Guarantees no chunk exceeds 24 seconds to stay safely within Sarvam's 30-second cap.
+    """
+    total_ms = len(audio)
+    if total_ms <= max_chunk_ms + 1000:
+        return [audio]
+
+    chunks = []
+    cursor = 0
+    silence_thresh = max(-50.0, min(-25.0, (audio.dBFS or -20.0) - silence_thresh_offset))
+
+    while total_ms - cursor > max_chunk_ms:
+        window_start = cursor + min_chunk_ms
+        window_end = min(total_ms, cursor + max_chunk_ms)
+        search_window = audio[window_start:window_end]
+
+        silence_intervals = []
+        try:
+            silence_intervals = detect_silence(
+                search_window,
+                min_silence_len=200,
+                silence_thresh=silence_thresh
+            )
+        except Exception:
+            pass
+
+        cut_point = None
+        has_clean_pause = False
+
+        if silence_intervals:
+            # Pick the longest silence interval or one closest to center
+            best_interval = max(silence_intervals, key=lambda iv: iv[1] - iv[0])
+            silence_center = (best_interval[0] + best_interval[1]) // 2
+            cut_point = window_start + silence_center
+            has_clean_pause = True
+        else:
+            # Fallback: find the quietest 200ms slice in the search window
+            min_rms = float("inf")
+            best_offset = (window_end - window_start) // 2
+            step = 100
+            for offset in range(0, max(1, len(search_window) - 200), step):
+                slice_rms = search_window[offset:offset + 200].rms
+                if slice_rms < min_rms:
+                    min_rms = slice_rms
+                    best_offset = offset + 100
+            cut_point = window_start + best_offset
+
+        chunk = audio[cursor:cut_point]
+        chunks.append(chunk)
+
+        if has_clean_pause:
+            cursor = cut_point
+        else:
+            cursor = max(cursor + min_chunk_ms, cut_point - overlap_ms)
+
+    if cursor < total_ms:
+        chunks.append(audio[cursor:])
+
+    return chunks
+
+
+async def _transcribe_single_clip(
+    audio_bytes: bytes,
     filename: str = "audio.webm",
     model: str = "saaras:v4",
     mode: str = "codemix",
     language_code: str = "hi-IN"
 ) -> str:
-    """
-    Transcribes audio using Sarvam AI's Saaras:v4 model.
-    Default mode is 'codemix' for natural Indian multilingual and Hinglish speech.
-    Default language_code is 'hi-IN' (or user-anchored Indic code) to prevent Sarvam
-    from erroneously detecting English and translating code-switched Indic words (e.g. 'Aaj' -> 'Today').
-    """
+    """Internal helper to transcribe a single audio clip (<= 30s) via Sarvam REST STT."""
     if not settings.SARVAM_API_KEY or not settings.SARVAM_API_KEY.strip():
         raise ValueError("SARVAM_API_KEY is not set. Please set it in cuboidal/engine/.env")
 
-    # Anchor language_code to prevent auto-translation to English when code-mixing
     effective_lang = language_code if language_code and language_code != "unknown" else "hi-IN"
 
     headers = {
         "api-subscription-key": settings.SARVAM_API_KEY.strip()
     }
 
-    # Determine mime-type
     content_type = "audio/wav" if filename.endswith(".wav") else "audio/webm"
-
     files = {
         "file": (filename, audio_bytes, content_type)
     }
@@ -84,7 +209,7 @@ async def transcribe_audio(
         "language_code": effective_lang
     }
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
+    async with httpx.AsyncClient(timeout=35.0) as client:
         response = await client.post(
             SARVAM_STT_URL,
             headers=headers,
@@ -104,6 +229,77 @@ async def transcribe_audio(
         result = response.json()
         transcript = result.get("transcript") or result.get("text") or ""
         return transcript.strip()
+
+
+async def transcribe_audio(
+    audio_bytes: bytes, 
+    filename: str = "audio.webm",
+    model: str = "saaras:v4",
+    mode: str = "codemix",
+    language_code: str = "hi-IN"
+) -> str:
+    """
+    Transcribes audio using Sarvam AI's Saaras:v4 model with pause-aware audio segmentation.
+    - If audio <= 25s: Direct fast-path to Sarvam REST STT.
+    - If audio > 25s: Slices audio at natural pauses into <= 24s chunks and transcribes in parallel.
+    - Language code defaults to 'hi-IN' to prevent auto-translation of code-mixed Indic speech.
+    """
+    if not settings.SARVAM_API_KEY or not settings.SARVAM_API_KEY.strip():
+        raise ValueError("SARVAM_API_KEY is not set. Please set it in cuboidal/engine/.env")
+
+    effective_lang = language_code if language_code and language_code != "unknown" else "hi-IN"
+
+    # Audio Segmentation Path
+    if HAS_AUDIO_SEGMENTATION:
+        try:
+            audio_segment = load_audio_segment(audio_bytes, filename=filename)
+            if audio_segment is not None:
+                duration_ms = len(audio_segment)
+
+                # Fast-path for short clips <= 25 seconds
+                if duration_ms <= 25000:
+                    return await _transcribe_single_clip(
+                        audio_bytes=audio_bytes,
+                        filename=filename,
+                        model=model,
+                        mode=mode,
+                        language_code=effective_lang
+                    )
+
+                # Segmentation for long clips > 25 seconds
+                chunks = split_audio_into_chunks(audio_segment, min_chunk_ms=16000, max_chunk_ms=24000)
+                print(f"[Cuboidal Audio] Clip duration {duration_ms/1000.0:.1f}s > 25s limit. Split into {len(chunks)} pause-aware chunks.")
+
+                async def process_chunk(chunk_segment: "AudioSegment", idx: int) -> str:
+                    wav_io = io.BytesIO()
+                    chunk_segment.set_frame_rate(16000).set_channels(1).export(wav_io, format="wav")
+                    return await _transcribe_single_clip(
+                        audio_bytes=wav_io.getvalue(),
+                        filename=f"chunk_{idx}.wav",
+                        model=model,
+                        mode=mode,
+                        language_code=effective_lang
+                    )
+
+                chunk_transcripts = await asyncio.gather(*[
+                    process_chunk(chunk, i) for i, chunk in enumerate(chunks)
+                ])
+
+                combined_transcript = " ".join(t.strip() for t in chunk_transcripts if t.strip())
+                return combined_transcript.strip()
+
+        except Exception as seg_err:
+            print(f"[Cuboidal Audio] Audio segmentation error: {seg_err}")
+
+    # Fallback to direct clip transcription if segmentation unavailable or errored
+    return await _transcribe_single_clip(
+        audio_bytes=audio_bytes,
+        filename=filename,
+        model=model,
+        mode=mode,
+        language_code=effective_lang
+    )
+
 
 async def translate_text(
     text: str,
@@ -227,4 +423,3 @@ class SarvamRealtimeStream:
             except Exception:
                 pass
             self.ws = None
-

@@ -9,3 +9,5 @@ sarvamai>=0.1.31
 pyperclip>=1.8.2
 sentry-sdk>=2.0.0
 websockets>=13.0
+pydub>=0.25.1
+imageio-ffmpeg>=0.5.1

@@ -56,7 +56,7 @@ class TextProcessRequest(BaseModel):
 async def health():
     return {
         "status": "ok",
-        "version": "1.0.4",
+        "version": "1.0.5",
         "service": "Cuboidal Engine"
     }
 
@@ -218,9 +218,12 @@ async def handle_dictation(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[Cuboidal Dictate] Error: {e}")
+        err_msg = str(e)
+        print(f"[Cuboidal Dictate] Error: {err_msg}")
         sentry_sdk.capture_exception(e)
-        raise HTTPException(status_code=500, detail=str(e))
+        if "exceeds the maximum limit" in err_msg.lower():
+            raise HTTPException(status_code=422, detail="Audio duration exceeds limits and segmentation was unavailable.")
+        raise HTTPException(status_code=500, detail=f"Dictation processing failed: {err_msg}")
 
 @app.post("/edit")
 async def handle_edit(
@@ -347,9 +350,12 @@ async def handle_edit(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[Cuboidal Edit] Error: {e}")
+        err_msg = str(e)
+        print(f"[Cuboidal Edit] Error: {err_msg}")
         sentry_sdk.capture_exception(e)
-        raise HTTPException(status_code=500, detail=str(e))
+        if "exceeds the maximum limit" in err_msg.lower():
+            raise HTTPException(status_code=422, detail="Audio duration exceeds limits and segmentation was unavailable.")
+        raise HTTPException(status_code=500, detail=f"Edit processing failed: {err_msg}")
 
 @app.post("/inject")
 async def trigger_inject(req: InjectRequest):
@@ -470,7 +476,7 @@ async def websocket_dictate(websocket: WebSocket):
                     else:
                         cleaned = clean_disfluencies(raw_text)
                         matched_vocab = match_vocabulary(cleaned, session_config["vocabulary"])
-                        polished = await clean_dictation(cleaned, active_vocabulary=matched_vocab)
+                        polished = await clean_dictation(cleaned, matched_vocabulary=matched_vocab)
                         final_text = expand_macros(polished, session_config["snippets"])
 
                     injected = inject_text(final_text)

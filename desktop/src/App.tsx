@@ -4,7 +4,7 @@ import { supabase } from './lib/supabase';
 import { trackEvent, Sentry } from './lib/telemetry';
 
 
-type DockState = 'idle' | 'dictation' | 'edit' | 'processing' | 'success';
+type DockState = 'idle' | 'dictation' | 'edit' | 'processing' | 'success' | 'error';
 
 /**
  * Resilient fetch utility with timeout and retry logic.
@@ -15,7 +15,7 @@ async function fetchWithRetry(
   options: RequestInit = {},
   retries = 2,
   delayMs = 1200,
-  timeoutMs = 35000
+  timeoutMs = 60000
 ): Promise<Response> {
   for (let attempt = 0; attempt <= retries; attempt++) {
     const controller = new AbortController();
@@ -66,9 +66,12 @@ export default function App() {
   const preRollBufferRef = useRef<Blob[]>([]);
   const preRollStreamRef = useRef<MediaStream | null>(null);
   const preRollRecorderRef = useRef<MediaRecorder | null>(null);
-  const activeSocketRef = useRef<WebSocket | null>(null);
-  const socketReadyRef = useRef<boolean>(false);
-  const streamingDoneRef = useRef<boolean>(false);
+
+  // Phase 4: Zero Data Loss Recovery & Safety Refs
+  const failedAudioBlobRef = useRef<Blob | null>(null);
+  const failedAudioEditModeRef = useRef<boolean>(false);
+  const failedAudioTimeRef = useRef<number>(0);
+  const recordingStartTimeRef = useRef<number>(0);
 
   // Keep ref synchronized with state
   useEffect(() => {
@@ -181,106 +184,15 @@ export default function App() {
 
       // Initialize clean audio buffer for valid WebM container structure
       audioChunksRef.current = [];
-      streamingDoneRef.current = false;
+      recordingStartTimeRef.current = Date.now();
 
       // Setup MediaRecorder for valid WebM capture with trailing syllable buffer
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
 
-      // Attempt WebSocket connection to Sarvam Realtime endpoint via Engine proxy
-      const CLOUD_URL = AZURE_CLOUD_URL;
-      const API_BASE = (import.meta as any).env?.VITE_API_URL || CLOUD_URL;
-      const wsUrl = `${API_BASE.replace(/^http/, 'ws')}/ws/dictate`;
-      let wsFailed = false;
-
-      if (!isEditMode) {
-        try {
-          const ws = new WebSocket(wsUrl);
-          activeSocketRef.current = ws;
-          socketReadyRef.current = false;
-
-          ws.onopen = async () => {
-            let activeUserId: string | null = null;
-            let vocabList: string[] = [];
-            let snippetsMap: Record<string, string> = {};
-
-            try {
-              const { data: sessionData } = await supabase.auth.getSession();
-              activeUserId = sessionData?.session?.user?.id || null;
-              const cachedVocab = localStorage.getItem('cuboidal_custom_vocabulary');
-              if (cachedVocab) vocabList = JSON.parse(cachedVocab);
-              const cachedSnippets = localStorage.getItem('cuboidal_custom_snippets');
-              if (cachedSnippets) snippetsMap = JSON.parse(cachedSnippets);
-            } catch (e) {}
-
-            ws.send(JSON.stringify({
-              type: "start",
-              user_id: activeUserId,
-              vocabulary: vocabList,
-              snippets: snippetsMap,
-              language_code: "auto"
-            }));
-          };
-
-          ws.onmessage = async (event) => {
-            try {
-              const data = JSON.parse(event.data);
-              if (data.type === "ready") {
-                socketReadyRef.current = true;
-              } else if (data.type === "final" && data.success) {
-                streamingDoneRef.current = true;
-                const textToInject = data.text || "";
-                if (textToInject && !data.injected && window.cuboidalAPI?.invoke) {
-                  try {
-                    await window.cuboidalAPI.invoke('native-inject', textToInject);
-                  } catch (e) {}
-                }
-                trackEvent('dictation_completed', {
-                  word_count: textToInject.split(/\s+/).filter(Boolean).length,
-                  mode: 'streaming'
-                });
-                setDockState('success');
-                setTimeout(() => {
-                  setDockState('idle');
-                  selectedTextRef.current = '';
-                }, 450);
-              }
-            } catch (e) {}
-          };
-
-          ws.onerror = () => {
-            wsFailed = true;
-          };
-          ws.onclose = () => {
-            socketReadyRef.current = false;
-          };
-        } catch (e) {
-          wsFailed = true;
-        }
-      }
-
-      mediaRecorder.ondataavailable = async (e) => {
+      mediaRecorder.ondataavailable = (e) => {
         if (e.data.size > 0) {
           audioChunksRef.current.push(e.data);
-
-          // Stream chunk over WebSocket if active and connected
-          if (activeSocketRef.current && socketReadyRef.current && !wsFailed) {
-            try {
-              const arrayBuffer = await e.data.arrayBuffer();
-              const bytes = new Uint8Array(arrayBuffer);
-              let binary = '';
-              for (let i = 0; i < bytes.byteLength; i++) {
-                binary += String.fromCharCode(bytes[i]);
-              }
-              const base64 = btoa(binary);
-              activeSocketRef.current.send(JSON.stringify({
-                type: "audio",
-                data: base64
-              }));
-            } catch (streamErr) {
-              wsFailed = true;
-            }
-          }
         }
       };
 
@@ -421,6 +333,10 @@ export default function App() {
           mode: isEditMode ? 'edit' : 'dictate',
         });
 
+        // Clear recovery cache on successful injection
+        failedAudioBlobRef.current = null;
+        failedAudioTimeRef.current = 0;
+
         // State 5: Success (✓) for ~400ms before snapping back to dot
         setDockState('success');
         setTimeout(() => {
@@ -431,15 +347,33 @@ export default function App() {
         setDockState('idle');
         selectedTextRef.current = '';
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("[Cuboidal Dock] Process error:", err);
       Sentry.captureException(err);
       trackEvent('voice_process_failed', {
         error: String(err),
         is_edit: isEditMode,
       });
-      setDockState('idle');
-      selectedTextRef.current = '';
+
+      // Phase 4: Zero Data Loss Invariant - Preserve failed audio in memory & storage
+      failedAudioBlobRef.current = audioBlob;
+      failedAudioEditModeRef.current = isEditMode;
+      failedAudioTimeRef.current = Date.now();
+
+      try {
+        localStorage.setItem('cuboidal_last_failed_dictation', JSON.stringify({
+          timestamp: Date.now(),
+          error: String(err?.message || err),
+          isEdit: isEditMode
+        }));
+      } catch (e) {}
+
+      // State 6: Error feedback on the Obsidian Pill (1.5s amber pulse)
+      setDockState('error');
+      setTimeout(() => {
+        setDockState('idle');
+        selectedTextRef.current = '';
+      }, 1500);
     }
   };
 
@@ -458,6 +392,16 @@ export default function App() {
     const currentState = dockStateRef.current;
 
     if (currentState === 'idle') {
+      // 1-Click Disaster Recovery: If a recent failed recording exists within 45s, retry it directly
+      if (failedAudioBlobRef.current && (Date.now() - failedAudioTimeRef.current < 45000)) {
+        const retryBlob = failedAudioBlobRef.current;
+        const retryEditMode = failedAudioEditModeRef.current;
+        failedAudioBlobRef.current = null;
+        failedAudioTimeRef.current = 0;
+        await handleAudioProcess(retryBlob, retryEditMode);
+        return;
+      }
+
       // 1. Check if user highlighted text
       let hasSelection = false;
       try {
@@ -535,6 +479,7 @@ export default function App() {
         return 'w-[122px] min-w-[122px]';
       case 'processing':
       case 'success':
+      case 'error':
       case 'idle':
       default:
         return 'w-[72px] min-w-[72px]';
@@ -592,6 +537,11 @@ export default function App() {
         {/* State 5: SUCCESS [ ✓ ] */}
         {dockState === 'success' && (
           <Check className="w-4 h-4 text-white stroke-[2.5]" />
+        )}
+
+        {/* State 6: ERROR RECOVERY [ Amber Alert Pulse ] */}
+        {dockState === 'error' && (
+          <div className="w-[7px] h-[7px] rounded-full bg-amber-400 animate-ping" />
         )}
 
       </div>
