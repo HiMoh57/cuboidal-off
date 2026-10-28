@@ -5,6 +5,13 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: #f7f7f4;
+    color: #26251e;
+  }
+
+  ::selection {
+    background-color: #26251e;
+    color: #f7f7f4;
   }
 }
 

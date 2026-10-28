@@ -16,10 +16,10 @@ export default function TermsOfService() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f4faff] text-[#0d0d0d] font-inter selection:bg-[#6d1f93] selection:text-white flex flex-col justify-between">
+    <div className="min-h-screen bg-parchment text-ink font-inter selection:bg-ink selection:text-parchment flex flex-col justify-between">
       
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-neutral-200/80 px-6 py-4">
+      <header className="sticky top-0 z-50 bg-parchment/90 backdrop-blur-md border-b border-stone/80 px-6 py-4">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <a href="/" className="flex items-center gap-2.5 transition-transform hover:scale-105 active:scale-95" title="Cuboidal Home">
             <img 
@@ -30,14 +30,14 @@ export default function TermsOfService() {
                 (e.target as HTMLImageElement).src = '/assets/logo.png';
               }}
             />
-            <span className="font-agdasima font-bold text-2xl tracking-wider text-neutral-900">
+            <span className="font-agdasima font-bold text-2xl tracking-wider text-ink">
               CUBOIDAL
             </span>
           </a>
 
           <a 
             href="/" 
-            className="inline-flex items-center gap-2 text-xs font-inter font-semibold text-neutral-700 hover:text-neutral-900 bg-neutral-100 hover:bg-neutral-200/80 px-4 py-2 rounded-full transition-all"
+            className="inline-flex items-center gap-2 text-xs font-inter font-semibold text-ink hover:text-black bg-bone hover:bg-linen border border-stone/60 px-4 py-2 rounded-full transition-all"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Home</span>

@@ -228,7 +228,7 @@ export default function App() {
   };
 
   return (
-    <div className="relative min-h-screen bg-neutral-950 font-afacad selection:bg-[#6d1f93] selection:text-white antialiased">
+    <div className="relative min-h-screen bg-parchment font-afacad selection:bg-ink selection:text-parchment text-ink antialiased">
 
       {/* =========================================================================
           1. FLOATING EXPANDABLE CAPSULE NAVBAR
@@ -238,10 +238,10 @@ export default function App() {
       <header className="fixed top-6 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 ease-out">
         <nav 
           aria-label="Main Navigation"
-          className={`flex items-center bg-white/95 backdrop-blur-md border border-neutral-200/90 rounded-full transition-all duration-300 ease-out shadow-lg shadow-black/10 ${
+          className={`flex items-center bg-parchment/90 backdrop-blur-md border border-stone/80 rounded-full transition-all duration-300 ease-out shadow-paper ${
             isScrolled 
-              ? "px-3.5 py-2 gap-3" 
-              : "p-2 gap-0"
+                ? "px-3.5 py-2 gap-3" 
+                : "p-2 gap-0"
           }`}
         >
           {/* Logo.png Icon */}
@@ -272,7 +272,7 @@ export default function App() {
             <a
               href={DOWNLOAD_EXE_URL}
               onClick={() => handleDownloadClick('navbar')}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-neutral-900 hover:bg-black text-white text-xs font-inter font-semibold transition-all whitespace-nowrap shadow-sm hover:scale-[1.02] active:scale-[0.98]"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-ink hover:bg-black text-parchment text-xs font-inter font-semibold transition-all whitespace-nowrap shadow-sm hover:scale-[1.02] active:scale-[0.98]"
             >
               <WindowsIcon className="w-3.5 h-3.5 fill-current" />
               <span>Download for Windows</span>
@@ -285,10 +285,10 @@ export default function App() {
           2. STICKY HERO SECTION
           - Pinned at top-0, h-screen
           - Cinematic motion-blurred work backdrop (hero_bg.webp)
-          - Remains sticky as the user scrolls, allowing the white section to glide over
+          - Remains sticky as the user scrolls, allowing the parchment section to glide over
           ========================================================================= */}
       <section className="sticky top-0 h-screen w-full flex flex-col justify-center items-center overflow-hidden z-0 px-6">
-        {/* Cinematic Backdrop Image with Vignette */}
+        {/* Cinematic Backdrop Image with Warm Vignette */}
         <div className="absolute inset-0 z-0">
           <img 
             src={CDN_HERO_BG} 
@@ -299,27 +299,27 @@ export default function App() {
               (e.target as HTMLImageElement).src = '/assets/hero_bg.webp';
             }}
           />
-          {/* Vignette gradients to ensure maximum contrast & readability */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/60" />
-          <div className="absolute inset-0 bg-black/25 backdrop-blur-[0.5px]" />
+          {/* Vignette gradients blending into warm ink tone */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#26251e]/90 via-[#26251e]/45 to-[#26251e]/60" />
+          <div className="absolute inset-0 bg-[#26251e]/25 backdrop-blur-[0.5px]" />
         </div>
 
         {/* Hero Content */}
         <div className="relative z-10 max-w-4xl mx-auto text-center flex flex-col items-center">
-          <h1 className="font-agdasima font-bold uppercase text-6xl sm:text-7xl md:text-8xl lg:text-9xl tracking-tight text-white leading-[0.92] mb-6 drop-shadow-lg">
+          <h1 className="font-agdasima font-bold uppercase text-6xl sm:text-7xl md:text-8xl lg:text-9xl tracking-tight text-parchment leading-[0.92] mb-6 drop-shadow-lg">
             Stop Typing.<br />Start Speaking.
           </h1>
 
-          <p className="font-afacad text-lg sm:text-xl md:text-2xl text-neutral-200/95 max-w-2xl mx-auto mb-10 leading-relaxed font-normal drop-shadow">
+          <p className="font-afacad text-lg sm:text-xl md:text-2xl text-linen/95 max-w-2xl mx-auto mb-10 leading-relaxed font-normal drop-shadow">
             Your voice, your language, your words. Dictate anywhere and edit any text with a simple voice command.
           </p>
 
           <a
             href={DOWNLOAD_EXE_URL}
             onClick={() => handleDownloadClick('hero')}
-            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-neutral-900/95 hover:bg-black text-white border border-neutral-700/80 hover:border-neutral-500 transition-all duration-200 shadow-2xl hover:scale-[1.03] active:scale-[0.98] group"
+            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-ink/95 hover:bg-black text-parchment border border-ash/80 hover:border-stone transition-all duration-200 shadow-2xl hover:scale-[1.03] active:scale-[0.98] group"
           >
-            <WindowsIcon className="w-4 h-4 fill-current text-white/90 group-hover:text-white" />
+            <WindowsIcon className="w-4 h-4 fill-current text-parchment/90 group-hover:text-parchment" />
             <span className="font-inter font-semibold text-sm">Download for Windows</span>
           </a>
         </div>
@@ -328,36 +328,36 @@ export default function App() {
       {/* =========================================================================
           3. CONTENT OVERLAY SHEET (Slides smoothly over the Sticky Hero)
           - Rounded top edges (rounded-t-[36px] sm:rounded-t-[56px])
-          - Clean white surface with elevated shadow
+          - Warm parchment paper-on-paper surface with subtle shadow
           ========================================================================= */}
-      <main className="relative z-10 bg-white rounded-t-[36px] sm:rounded-t-[56px] shadow-[0_-25px_60px_-15px_rgba(0,0,0,0.5)] border-t border-neutral-200/60 pt-20 sm:pt-28 pb-20">
+      <main className="relative z-10 bg-parchment rounded-t-[36px] sm:rounded-t-[56px] shadow-[0_-25px_60px_-15px_rgba(38,37,30,0.2)] border-t border-stone/80 pt-20 sm:pt-28 pb-20">
         
         {/* ---------------------------------------------------------------------
             SECTION A: FEATURE INTRO & METRIC RIBBON
             "Write on your windows 69x faster"
             --------------------------------------------------------------------- */}
         <section className="max-w-6xl mx-auto px-6 mb-20 sm:mb-28">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 pb-10 border-b border-neutral-100">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 pb-10 border-b border-stone/60">
             {/* Left Column: Big Headline */}
             <div>
-              <h2 className="text-3xl sm:text-5xl font-normal text-neutral-900 leading-tight">
+              <h2 className="text-3xl sm:text-5xl font-normal text-ink leading-tight">
                 <span className="font-afacad">Write on your </span>
-                <span className="font-editorial italic font-normal text-neutral-900">windows</span>
+                <span className="font-editorial italic font-normal text-ink">windows</span>
               </h2>
-              <div className="font-inter font-black text-4xl sm:text-6xl text-neutral-900 tracking-tight mt-1">
+              <div className="font-inter font-black text-4xl sm:text-6xl text-ink tracking-tight mt-1">
                 69x faster
               </div>
             </div>
 
             {/* Right Column: Subtitle & Secondary Download Button */}
             <div className="max-w-md flex flex-col items-start md:items-end text-left md:text-right gap-4">
-              <p className="font-afacad text-base sm:text-lg text-neutral-600 leading-relaxed font-normal">
+              <p className="font-afacad text-base sm:text-lg text-driftwood leading-relaxed font-normal">
                 Superb voice dictation, smart formatting, and multilingual capabilities built into your voice.
               </p>
               <a
                 href={DOWNLOAD_EXE_URL}
                 onClick={() => handleDownloadClick('feature_ribbon')}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-neutral-900 hover:bg-black text-white text-xs font-inter font-semibold transition-all shadow hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-ink hover:bg-black text-parchment text-xs font-inter font-semibold transition-all shadow hover:scale-[1.02] active:scale-[0.98]"
               >
                 <WindowsIcon className="w-3.5 h-3.5 fill-current" />
                 <span>Download for Windows</span>
@@ -376,28 +376,28 @@ export default function App() {
             <div className="flex flex-col justify-between group">
               <div>
                 {/* Visual Canvas */}
-                <div className="bg-neutral-50/90 rounded-2xl p-6 border border-neutral-200/70 aspect-[4/3] flex flex-col justify-between relative overflow-hidden group-hover:border-neutral-300 transition-colors">
-                  <div className="flex items-center justify-between text-xs font-mono text-neutral-400">
+                <div className="bg-bone rounded-2xl p-6 border border-stone/70 aspect-[4/3] flex flex-col justify-between relative overflow-hidden group-hover:border-stone transition-colors shadow-subtle">
+                  <div className="flex items-center justify-between text-xs font-mono text-ash">
                     <span className="font-semibold">01</span>
-                    <span className="text-[10px] uppercase tracking-wider text-neutral-400/80">Active Document</span>
+                    <span className="text-[10px] uppercase tracking-wider text-mist">Active Document</span>
                   </div>
 
                   {/* Skeletal text lines representing document content */}
                   <div className="space-y-2.5 my-auto px-2">
-                    <div className="h-2.5 bg-neutral-200/90 rounded-full w-3/4" />
-                    <div className="h-2.5 bg-neutral-200/70 rounded-full w-full" />
-                    <div className="h-2.5 bg-neutral-200/80 rounded-full w-5/6" />
-                    <div className="h-2.5 bg-neutral-200/60 rounded-full w-2/3" />
+                    <div className="h-2.5 bg-stone/60 rounded-full w-3/4" />
+                    <div className="h-2.5 bg-stone/40 rounded-full w-full" />
+                    <div className="h-2.5 bg-stone/50 rounded-full w-5/6" />
+                    <div className="h-2.5 bg-stone/40 rounded-full w-2/3" />
                   </div>
 
                   {/* Floating Obsidian Pill Dock Simulator */}
-                  <div className="mx-auto bg-neutral-950 px-4 py-2 rounded-full border border-neutral-800 shadow-xl flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+                  <div className="mx-auto bg-ink px-4 py-2 rounded-full border border-stone/30 shadow-xl flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full bg-forest animate-pulse shrink-0" />
                     <div className="flex items-center gap-1 h-5 px-1">
                       {dockBarHeights.map((h, i) => (
                         <div 
                           key={i} 
-                          className="w-1 bg-white/90 rounded-full transition-all duration-75"
+                          className="w-1 bg-parchment/90 rounded-full transition-all duration-75"
                           style={{ height: `${h}px` }}
                         />
                       ))}
@@ -406,16 +406,16 @@ export default function App() {
                 </div>
 
                 {/* Card Copy */}
-                <h3 className="font-inter font-bold text-xl text-neutral-900 mt-6 mb-2">
+                <h3 className="font-inter font-bold text-xl text-ink mt-6 mb-2">
                   Your voice. Anywhere you write.
                 </h3>
-                <p className="font-afacad text-base text-neutral-600 leading-relaxed font-normal">
+                <p className="font-afacad text-base text-driftwood leading-relaxed font-normal">
                   Speak naturally and turn your words into text in the apps you already use. Focus on your thoughts, not your keyboard.
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-neutral-100 mt-6">
-                <span className="font-afacad text-xs text-neutral-400 flex items-center gap-1.5">
+              <div className="pt-4 border-t border-stone/60 mt-6">
+                <span className="font-afacad text-xs text-ash flex items-center gap-1.5">
                   Works across supported text fields and applications.
                 </span>
               </div>
@@ -425,44 +425,44 @@ export default function App() {
             <div className="flex flex-col justify-between group">
               <div>
                 {/* Visual Canvas */}
-                <div className="bg-neutral-50/90 rounded-2xl p-6 border border-neutral-200/70 aspect-[4/3] flex flex-col justify-between relative overflow-hidden group-hover:border-neutral-300 transition-colors">
-                  <div className="flex items-center justify-between text-xs font-mono text-neutral-400">
+                <div className="bg-bone rounded-2xl p-6 border border-stone/70 aspect-[4/3] flex flex-col justify-between relative overflow-hidden group-hover:border-stone transition-colors shadow-subtle">
+                  <div className="flex items-center justify-between text-xs font-mono text-ash">
                     <span className="font-semibold">02</span>
-                    <span className="text-[10px] uppercase tracking-wider text-teal-600 font-semibold bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200/60">Voice Command</span>
+                    <span className="text-[10px] uppercase tracking-wider text-forest font-semibold bg-forest/10 px-2 py-0.5 rounded-full border border-forest/20">Voice Command</span>
                   </div>
 
                   {/* Diff mockup */}
                   <div className="my-auto font-mono text-xs space-y-2">
-                    <div className="line-through text-neutral-400/90 bg-rose-50/80 px-2 py-1 rounded border border-rose-200/60">
+                    <div className="line-through text-crimson/90 bg-crimson/10 px-2 py-1 rounded border border-crimson/20">
                       uh okay so like I wanted
                     </div>
-                    <div className="flex items-center gap-2 bg-teal-50 border-l-2 border-teal-500 px-2 py-1.5 rounded-r text-teal-900 font-semibold">
-                      <Sparkles className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+                    <div className="flex items-center gap-2 bg-forest/10 border-l-2 border-forest px-2 py-1.5 rounded-r text-forest font-semibold">
+                      <Sparkles className="w-3.5 h-3.5 text-forest shrink-0" />
                       <span>push the update</span>
                     </div>
-                    <div className="text-neutral-400/80 px-2 text-[11px]">
+                    <div className="text-ash px-2 text-[11px]">
                       pushed and she said...
                     </div>
                   </div>
 
                   {/* Status chip */}
-                  <div className="flex items-center justify-between text-[11px] font-mono text-neutral-400 pt-2 border-t border-neutral-200/50">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-ash pt-2 border-t border-stone/50">
                     <span>Target: active selection</span>
-                    <span className="text-teal-600 font-semibold">Replaced in 0.4s</span>
+                    <span className="text-forest font-semibold">Replaced in 0.4s</span>
                   </div>
                 </div>
 
                 {/* Card Copy */}
-                <h3 className="font-inter font-bold text-xl text-neutral-900 mt-6 mb-2">
+                <h3 className="font-inter font-bold text-xl text-ink mt-6 mb-2">
                   Select it. Say it. Done.
                 </h3>
-                <p className="font-afacad text-base text-neutral-600 leading-relaxed font-normal">
+                <p className="font-afacad text-base text-driftwood leading-relaxed font-normal">
                   Highlight any text and tell Cuboidal what to do. Rewrite it professionally, make it shorter, fix the grammar, or translate it into another language.
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-neutral-100 mt-6">
-                <span className="font-afacad text-xs text-neutral-400 flex items-center gap-1.5">
+              <div className="pt-4 border-t border-stone/60 mt-6">
+                <span className="font-afacad text-xs text-ash flex items-center gap-1.5">
                   Edit with natural-language voice instructions.
                 </span>
               </div>
@@ -472,56 +472,56 @@ export default function App() {
             <div className="flex flex-col justify-between group">
               <div>
                 {/* Visual Canvas */}
-                <div className="bg-neutral-50/90 rounded-2xl p-6 border border-neutral-200/70 aspect-[4/3] flex flex-col justify-between relative overflow-hidden group-hover:border-neutral-300 transition-colors">
-                  <div className="flex items-center justify-between text-xs font-mono text-neutral-400">
+                <div className="bg-bone rounded-2xl p-6 border border-stone/70 aspect-[4/3] flex flex-col justify-between relative overflow-hidden group-hover:border-stone transition-colors shadow-subtle">
+                  <div className="flex items-center justify-between text-xs font-mono text-ash">
                     <span className="font-semibold">03</span>
-                    <span className="text-[10px] uppercase tracking-wider text-neutral-400/80">Language Engine</span>
+                    <span className="text-[10px] uppercase tracking-wider text-mist">Language Engine</span>
                   </div>
 
                   {/* Omnibox command menu mockup */}
                   <div className="my-auto space-y-2">
-                    <div className="bg-white rounded-xl border border-neutral-200/90 px-3 py-2 flex items-center gap-2 shadow-sm text-xs text-neutral-400">
-                      <Search className="w-3.5 h-3.5 text-neutral-400" />
-                      <span className="font-afacad text-neutral-600">Find anything</span>
+                    <div className="bg-parchment rounded-xl border border-stone/80 px-3 py-2 flex items-center gap-2 shadow-sm text-xs text-driftwood">
+                      <Search className="w-3.5 h-3.5 text-ash" />
+                      <span className="font-afacad text-driftwood">Find anything</span>
                     </div>
 
                     <div className="space-y-1 pt-1 font-afacad">
-                      <div className="flex items-center gap-2 text-xs text-neutral-500 px-3 py-1.5">
-                        <div className="w-1.5 h-1.5 rounded-full bg-neutral-300" />
+                      <div className="flex items-center gap-2 text-xs text-driftwood px-3 py-1.5">
+                        <div className="w-1.5 h-1.5 rounded-full bg-stone" />
                         <span>Find anything</span>
                       </div>
-                      <div className="flex items-center justify-between text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/70 rounded-lg px-3 py-1.5 shadow-sm">
+                      <div className="flex items-center justify-between text-xs font-semibold text-forest bg-forest/10 border border-forest/30 rounded-lg px-3 py-1.5 shadow-sm">
                         <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 rounded-full bg-emerald-500" />
+                          <div className="w-2 h-2 rounded-full bg-forest" />
                           <span>Speak in anything</span>
                         </div>
-                        <span className="font-mono text-[10px] text-emerald-600">Hinglish / EN</span>
+                        <span className="font-mono text-[10px] text-forest">Hinglish / EN</span>
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-neutral-500 px-3 py-1.5">
-                        <div className="w-1.5 h-1.5 rounded-full bg-neutral-300" />
+                      <div className="flex items-center gap-2 text-xs text-driftwood px-3 py-1.5">
+                        <div className="w-1.5 h-1.5 rounded-full bg-stone" />
                         <span>Translate to anything</span>
                       </div>
                     </div>
                   </div>
 
                   {/* Status chip */}
-                  <div className="flex items-center justify-between text-[11px] font-mono text-neutral-400 pt-2 border-t border-neutral-200/50">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-ash pt-2 border-t border-stone/50">
                     <span>Latency: &lt;1.2s</span>
-                    <span className="text-emerald-600 font-semibold">10+ Indic Dialects</span>
+                    <span className="text-forest font-semibold">10+ Indic Dialects</span>
                   </div>
                 </div>
 
                 {/* Card Copy */}
-                <h3 className="font-inter font-bold text-xl text-neutral-900 mt-6 mb-2">
+                <h3 className="font-inter font-bold text-xl text-ink mt-6 mb-2">
                   Think in the language you know.
                 </h3>
-                <p className="font-afacad text-base text-neutral-600 leading-relaxed font-normal">
+                <p className="font-afacad text-base text-driftwood leading-relaxed font-normal">
                   Speak in your preferred language. Switch between languages naturally where supported, and express yourself without forcing every thought into English.
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-neutral-100 mt-6">
-                <span className="font-afacad text-xs text-neutral-400 flex items-center gap-1.5">
+              <div className="pt-4 border-t border-stone/60 mt-6">
+                <span className="font-afacad text-xs text-ash flex items-center gap-1.5">
                   Built with multilingual and code-switched speech in mind.
                 </span>
               </div>
@@ -537,49 +537,49 @@ export default function App() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
             
             {/* Starter Card ($0 Early Access) */}
-            <div className="bg-white rounded-3xl p-8 sm:p-10 border border-neutral-200 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+            <div className="bg-bone rounded-3xl p-8 sm:p-10 border border-stone shadow-sm flex flex-col justify-between hover:shadow-paper transition-shadow">
               <div>
-                <span className="inline-block px-3 py-1 rounded-full bg-purple-50 text-[#6d1f93] font-mono text-xs font-semibold uppercase tracking-wider mb-4 border border-purple-100">
+                <span className="inline-block px-3 py-1 rounded-full bg-linen text-ink font-mono text-xs font-semibold uppercase tracking-wider mb-4 border border-stone/80">
                   EARLY ACCESS
                 </span>
 
-                <h3 className="font-agdasima text-4xl font-bold tracking-tight text-neutral-900">
+                <h3 className="font-agdasima text-4xl font-bold tracking-tight text-ink">
                   Starter
                 </h3>
 
                 <div className="mt-2 mb-4 flex items-baseline gap-2">
-                  <span className="font-inter font-black text-6xl text-[#ee8434]">$0</span>
+                  <span className="font-inter font-black text-6xl text-ember">$0</span>
                 </div>
 
-                <div className="font-mono text-xs text-neutral-500 uppercase tracking-wider mb-6 pb-4 border-b border-neutral-100">
+                <div className="font-mono text-xs text-ash uppercase tracking-wider mb-6 pb-4 border-b border-stone/60">
                   Early access period only:
                 </div>
 
-                <ul className="space-y-3.5 font-afacad text-neutral-700 text-base font-normal">
+                <ul className="space-y-3.5 font-afacad text-driftwood text-base font-normal">
                   <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <Check className="w-5 h-5 text-forest shrink-0 mt-0.5" />
                     <span>All core dictation features included for early users/day</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <Check className="w-5 h-5 text-forest shrink-0 mt-0.5" />
                     <span>Unlimited words during early period</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <Check className="w-5 h-5 text-forest shrink-0 mt-0.5" />
                     <span>Standard accuracy</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                    <Check className="w-5 h-5 text-forest shrink-0 mt-0.5" />
                     <span>No card details required to start</span>
                   </li>
                 </ul>
               </div>
 
-              <div className="mt-8 pt-6 border-t border-neutral-100">
+              <div className="mt-8 pt-6 border-t border-stone/60">
                 <a
                   href={DOWNLOAD_EXE_URL}
                   onClick={() => handleDownloadClick('starter_card')}
-                  className="w-full py-3.5 px-6 rounded-full bg-neutral-900 hover:bg-black text-white font-inter font-semibold text-sm flex items-center justify-center gap-2.5 transition-all shadow hover:scale-[1.01] active:scale-[0.99]"
+                  className="w-full py-3.5 px-6 rounded-full bg-ink hover:bg-black text-parchment font-inter font-semibold text-sm flex items-center justify-center gap-2.5 transition-all shadow hover:scale-[1.01] active:scale-[0.99]"
                 >
                   <WindowsIcon className="w-4 h-4 fill-current" />
                   <span>Download for Windows</span>
@@ -587,11 +587,11 @@ export default function App() {
               </div>
             </div>
 
-            {/* Pro Card (Planned Paid Plan - Deep Purple) */}
-            <div className="bg-gradient-to-br from-[#4b3869] to-[#34244f] rounded-3xl p-8 sm:p-10 text-white shadow-xl flex flex-col justify-between relative overflow-hidden border border-purple-800/40">
+            {/* Pro Card (Planned Paid Plan - Ink & Paper Theme) */}
+            <div className="bg-ink rounded-3xl p-8 sm:p-10 text-parchment shadow-xl flex flex-col justify-between relative overflow-hidden border border-stone/30">
               {/* Subtle geometric pattern overlay */}
               <div 
-                className="absolute inset-0 opacity-10 pointer-events-none"
+                className="absolute inset-0 opacity-5 pointer-events-none"
                 style={{
                   backgroundImage: `radial-gradient(circle at 1px 1px, rgba(255,255,255,0.4) 1px, transparent 0)`,
                   backgroundSize: '24px 24px'
@@ -599,45 +599,45 @@ export default function App() {
               />
 
               <div className="relative z-10">
-                <span className="inline-block px-3 py-1 rounded-full bg-white/10 text-purple-200/90 font-mono text-xs font-semibold uppercase tracking-wider mb-4 border border-white/10">
+                <span className="inline-block px-3 py-1 rounded-full bg-white/10 text-linen font-mono text-xs font-semibold uppercase tracking-wider mb-4 border border-white/10">
                   COMING SOON
                 </span>
 
-                <h3 className="font-editorial italic font-normal text-4xl text-white">
+                <h3 className="font-editorial italic font-normal text-4xl text-parchment">
                   Pro
                 </h3>
 
                 <div className="mt-2 mb-1">
-                  <span className="font-inter font-bold text-base text-[#ee8434]">
+                  <span className="font-inter font-bold text-base text-ember">
                     Planned paid plan
                   </span>
                 </div>
 
-                <div className="font-mono text-xs text-purple-200/70 uppercase tracking-wider mb-6 pb-4 border-b border-purple-700/40">
+                <div className="font-mono text-xs text-mist uppercase tracking-wider mb-6 pb-4 border-b border-stone/30">
                   Pricing to be announced
                 </div>
 
-                <ul className="space-y-3.5 font-afacad text-purple-100/90 text-base font-normal">
+                <ul className="space-y-3.5 font-afacad text-linen/90 text-base font-normal">
                   <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                    <Check className="w-5 h-5 text-forest shrink-0 mt-0.5" />
                     <span>Unlimited voice access</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                    <Check className="w-5 h-5 text-forest shrink-0 mt-0.5" />
                     <span>Advanced accuracy / faster transcription response</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                    <Check className="w-5 h-5 text-forest shrink-0 mt-0.5" />
                     <span>Custom terms and domain-specific vocabulary</span>
                   </li>
                 </ul>
               </div>
 
-              <div className="relative z-10 mt-8 pt-6 border-t border-purple-700/40">
+              <div className="relative z-10 mt-8 pt-6 border-t border-stone/30">
                 <button
                   type="button"
                   onClick={() => setShowNotifyModal(true)}
-                  className="w-full py-3.5 px-6 rounded-full bg-white/95 hover:bg-white text-[#4b3869] font-inter font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-md hover:scale-[1.01] active:scale-[0.99]"
+                  className="w-full py-3.5 px-6 rounded-full bg-parchment hover:bg-white text-ink font-inter font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-md hover:scale-[1.01] active:scale-[0.99]"
                 >
                   <span>Get notified at launch</span>
                   <ArrowRight className="w-4 h-4" />
@@ -652,7 +652,7 @@ export default function App() {
             SECTION D: GOLDEN SUNSET CLOUDS LANDSCAPE BANNER
             --------------------------------------------------------------------- */}
         <section className="max-w-5xl mx-auto px-6 mb-28">
-          <div className="rounded-3xl overflow-hidden border border-neutral-200/90 shadow-xl bg-neutral-100 relative group">
+          <div className="rounded-3xl overflow-hidden border border-stone shadow-xl bg-bone relative group">
             <img 
               src={CDN_CLOUDS_BANNER} 
               alt="Golden clouds landscape" 
@@ -670,20 +670,20 @@ export default function App() {
             "Your thoughts move faster than your fingers."
             --------------------------------------------------------------------- */}
         <section className="max-w-4xl mx-auto px-6 text-center mb-24">
-          <h2 className="font-agdasima font-bold uppercase text-5xl sm:text-7xl lg:text-8xl tracking-tight text-neutral-900 leading-[0.94] mb-6">
+          <h2 className="font-agdasima font-bold uppercase text-5xl sm:text-7xl lg:text-8xl tracking-tight text-ink leading-[0.94] mb-6">
             Your thoughts move faster<br />than your fingers.
           </h2>
 
-          <p className="font-afacad text-lg sm:text-xl text-neutral-600 max-w-xl mx-auto mb-8 font-normal leading-relaxed">
+          <p className="font-afacad text-lg sm:text-xl text-driftwood max-w-xl mx-auto mb-8 font-normal leading-relaxed">
             From the first word to the final edit, let your voice do the work right from your Windows.
           </p>
 
           <a
             href={DOWNLOAD_EXE_URL}
             onClick={() => handleDownloadClick('prefooter')}
-            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-neutral-900 hover:bg-black text-white transition-all shadow-xl hover:scale-[1.03] active:scale-[0.98] group"
+            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-ink hover:bg-black text-parchment transition-all shadow-xl hover:scale-[1.03] active:scale-[0.98] group"
           >
-            <WindowsIcon className="w-4 h-4 fill-current text-white/90 group-hover:text-white" />
+            <WindowsIcon className="w-4 h-4 fill-current text-parchment/90 group-hover:text-parchment" />
             <span className="font-inter font-semibold text-sm">Download for Windows</span>
           </a>
         </section>
@@ -691,7 +691,7 @@ export default function App() {
         {/* ---------------------------------------------------------------------
             SECTION F: CLEAN MINIMALIST FOOTER
             --------------------------------------------------------------------- */}
-        <footer className="border-t border-neutral-200/80 pt-10 px-6 max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
+        <footer className="border-t border-stone/80 pt-10 px-6 max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
           {/* Brand Mark & Tagline */}
           <div className="flex items-center gap-3">
             <img 
@@ -702,17 +702,17 @@ export default function App() {
                 (e.target as HTMLImageElement).src = '/assets/logo.png';
               }}
             />
-            <span className="font-agdasima font-bold text-2xl tracking-wider text-neutral-900">
+            <span className="font-agdasima font-bold text-2xl tracking-wider text-ink">
               CUBOIDAL
             </span>
           </div>
 
           {/* Navigation Links */}
-          <div className="flex flex-wrap items-center justify-center gap-6 font-afacad text-sm text-neutral-500">
-            <a href="/terms-of-service" className="hover:text-neutral-900 transition-colors">Terms of Service</a>
-            <a href="/privacy-policy" className="hover:text-neutral-900 transition-colors">Privacy Policy</a>
-            <a href="#pricing" className="hover:text-neutral-900 transition-colors">Pricing</a>
-            <a href="mailto:ideopark.help@gmail.com" className="hover:text-neutral-900 transition-colors">Get in touch</a>
+          <div className="flex flex-wrap items-center justify-center gap-6 font-afacad text-sm text-driftwood">
+            <a href="/terms-of-service" className="hover:text-ink transition-colors">Terms of Service</a>
+            <a href="/privacy-policy" className="hover:text-ink transition-colors">Privacy Policy</a>
+            <a href="#pricing" className="hover:text-ink transition-colors">Pricing</a>
+            <a href="mailto:ideopark.help@gmail.com" className="hover:text-ink transition-colors">Get in touch</a>
           </div>
         </footer>
 
@@ -723,35 +723,35 @@ export default function App() {
           ========================================================================= */}
       {showNotifyModal && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#26251e]/65 backdrop-blur-sm p-4 animate-in fade-in duration-200"
           onClick={() => setShowNotifyModal(false)}
         >
           <div 
-            className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-neutral-200 relative"
+            className="bg-bone rounded-3xl p-8 max-w-md w-full shadow-2xl border border-stone relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowNotifyModal(false)}
-              className="absolute top-5 right-5 text-neutral-400 hover:text-neutral-700 p-1 rounded-full transition-colors"
+              className="absolute top-5 right-5 text-ash hover:text-ink p-1 rounded-full transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
 
             {!notifySubmitted ? (
               <form onSubmit={handleNotifySubmit}>
-                <div className="w-10 h-10 rounded-2xl bg-purple-50 text-[#6d1f93] flex items-center justify-center mb-4">
+                <div className="w-10 h-10 rounded-2xl bg-linen text-ink flex items-center justify-center mb-4 border border-stone/60">
                   <Sparkles className="w-5 h-5" />
                 </div>
-                <h3 className="font-inter font-bold text-2xl text-neutral-900 mb-2">
+                <h3 className="font-inter font-bold text-2xl text-ink mb-2">
                   Be first in line for Pro
                 </h3>
-                <p className="font-afacad text-neutral-600 text-sm mb-6 leading-relaxed">
+                <p className="font-afacad text-driftwood text-sm mb-6 leading-relaxed">
                   Enter your email and we'll send you early access keys and discounted founder pricing the moment Pro goes live.
                 </p>
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-xs font-mono uppercase tracking-wider text-neutral-500 mb-2">
+                    <label className="block text-xs font-mono uppercase tracking-wider text-ash mb-2">
                       Email address
                     </label>
                     <input
@@ -760,14 +760,14 @@ export default function App() {
                       placeholder="you@company.com"
                       value={notifyEmail}
                       onChange={(e) => setNotifyEmail(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-[#6d1f93] font-afacad text-neutral-900 text-base"
+                      className="w-full px-4 py-3 rounded-xl bg-parchment border border-stone text-ink placeholder:text-mist focus:outline-none focus:ring-1 focus:ring-ink font-afacad text-base"
                     />
                   </div>
 
                   <button
                     type="submit"
                     disabled={isSubmittingNotify}
-                    className="w-full py-3 px-5 rounded-full bg-[#6d1f93] hover:bg-[#581779] disabled:opacity-60 text-white font-inter font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow hover:scale-[1.01]"
+                    className="w-full py-3 px-5 rounded-full bg-ink hover:bg-black disabled:opacity-60 text-parchment font-inter font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow hover:scale-[1.01]"
                   >
                     <span>{isSubmittingNotify ? 'Adding you...' : 'Notify Me'}</span>
                     <Send className="w-4 h-4" />
@@ -776,13 +776,13 @@ export default function App() {
               </form>
             ) : (
               <div className="text-center py-6">
-                <div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4">
+                <div className="w-12 h-12 rounded-full bg-forest/10 text-forest flex items-center justify-center mx-auto mb-4 border border-forest/20">
                   <Check className="w-6 h-6" />
                 </div>
-                <h3 className="font-inter font-bold text-2xl text-neutral-900 mb-2">
+                <h3 className="font-inter font-bold text-2xl text-ink mb-2">
                   You're on the list!
                 </h3>
-                <p className="font-afacad text-neutral-600 text-sm">
+                <p className="font-afacad text-driftwood text-sm">
                   We'll notify you as soon as Cuboidal Pro becomes available.
                 </p>
               </div>
@@ -797,16 +797,16 @@ export default function App() {
           ========================================================================= */}
       {showDownloadModal && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#26251e]/70 backdrop-blur-sm p-4 animate-in fade-in duration-200"
           onClick={() => setShowDownloadModal(false)}
         >
           <div 
-            className="bg-white rounded-3xl p-7 sm:p-9 max-w-lg w-full shadow-2xl border border-neutral-200 relative text-left"
+            className="bg-bone rounded-3xl p-7 sm:p-9 max-w-lg w-full shadow-2xl border border-stone relative text-left"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowDownloadModal(false)}
-              className="absolute top-5 right-5 text-neutral-400 hover:text-neutral-700 p-1.5 rounded-full hover:bg-neutral-100 transition-colors"
+              className="absolute top-5 right-5 text-ash hover:text-ink p-1.5 rounded-full hover:bg-linen transition-colors"
               aria-label="Close dialog"
             >
               <X className="w-5 h-5" />
@@ -814,47 +814,47 @@ export default function App() {
 
             {/* Header with shield badge */}
             <div className="flex items-center gap-3.5 mb-4">
-              <div className="w-11 h-11 rounded-2xl bg-purple-50 text-[#6d1f93] flex items-center justify-center shrink-0 border border-purple-100/80">
+              <div className="w-11 h-11 rounded-2xl bg-linen text-ink flex items-center justify-center shrink-0 border border-stone/80">
                 <ShieldCheck className="w-6 h-6" />
               </div>
               <div>
-                <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold block">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-ash font-semibold block">
                   Windows First-Time Note
                 </span>
-                <h3 className="font-inter font-bold text-2xl text-neutral-900 leading-tight">
+                <h3 className="font-inter font-bold text-2xl text-ink leading-tight">
                   Starting your download...
                 </h3>
               </div>
             </div>
 
-            <p className="font-afacad text-neutral-600 text-base leading-relaxed mb-6 font-normal">
+            <p className="font-afacad text-driftwood text-base leading-relaxed mb-6 font-normal">
               Because Cuboidal is brand new, Windows SmartScreen may ask for a quick one-time confirmation when you launch the installer.
             </p>
 
             {/* 2-Step Card Walkthrough */}
-            <div className="bg-neutral-50 rounded-2xl p-5 border border-neutral-200/80 mb-6 space-y-3.5">
+            <div className="bg-parchment rounded-2xl p-5 border border-stone/80 mb-6 space-y-3.5">
               <div className="flex items-start gap-3">
-                <div className="w-6 h-6 rounded-full bg-neutral-900 text-white text-xs font-mono font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-6 h-6 rounded-full bg-ink text-parchment text-xs font-mono font-bold flex items-center justify-center shrink-0 mt-0.5">
                   1
                 </div>
-                <div className="font-afacad text-neutral-700 text-base leading-normal">
-                  Click <span className="font-inter font-bold text-neutral-900 bg-white px-2 py-0.5 rounded border border-neutral-200 shadow-xs">More info</span> on the blue Windows popup.
+                <div className="font-afacad text-ink text-base leading-normal">
+                  Click <span className="font-inter font-bold text-ink bg-bone px-2 py-0.5 rounded border border-stone/80 shadow-xs">More info</span> on the blue Windows popup.
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="w-6 h-6 rounded-full bg-neutral-900 text-white text-xs font-mono font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-6 h-6 rounded-full bg-ink text-parchment text-xs font-mono font-bold flex items-center justify-center shrink-0 mt-0.5">
                   2
                 </div>
-                <div className="font-afacad text-neutral-700 text-base leading-normal">
-                  Click <span className="font-inter font-bold text-neutral-900 bg-white px-2 py-0.5 rounded border border-neutral-200 shadow-xs">Run anyway</span> to launch and start dictating.
+                <div className="font-afacad text-ink text-base leading-normal">
+                  Click <span className="font-inter font-bold text-ink bg-bone px-2 py-0.5 rounded border border-stone/80 shadow-xs">Run anyway</span> to launch and start dictating.
                 </div>
               </div>
             </div>
 
             {/* Reassurance pill */}
-            <div className="flex items-center gap-2.5 text-xs font-afacad text-emerald-800 bg-emerald-50/90 border border-emerald-200/70 rounded-xl px-3.5 py-2.5 mb-6">
-              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div className="flex items-center gap-2.5 text-xs font-afacad text-forest bg-forest/10 border border-forest/20 rounded-xl px-3.5 py-2.5 mb-6">
+              <Check className="w-4 h-4 text-forest shrink-0" />
               <span>Cuboidal is 100% safe, privacy-first, and verified. Raw voice audio is never stored.</span>
             </div>
 
@@ -865,16 +865,16 @@ export default function App() {
                   trackWebEvent('smartscreen_acknowledged');
                   setShowDownloadModal(false);
                 }}
-                className="w-full py-3.5 px-6 rounded-full bg-neutral-900 hover:bg-black text-white font-inter font-semibold text-sm transition-all shadow hover:scale-[1.01] active:scale-[0.99]"
+                className="w-full py-3.5 px-6 rounded-full bg-ink hover:bg-black text-parchment font-inter font-semibold text-sm transition-all shadow hover:scale-[1.01] active:scale-[0.99]"
               >
                 Got it, continue
               </button>
 
-              <p className="font-afacad text-xs text-neutral-400">
+              <p className="font-afacad text-xs text-ash">
                 If your download didn't start automatically,{' '}
                 <a 
                   href={DOWNLOAD_EXE_URL} 
-                  className="text-[#6d1f93] hover:underline font-semibold"
+                  className="text-ember hover:underline font-semibold"
                 >
                   click here to retry
                 </a>
