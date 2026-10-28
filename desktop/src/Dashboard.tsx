@@ -70,7 +70,7 @@ export default function Dashboard() {
   const [editingBlock, setEditingBlock] = useState<UserBlock | null>(null);
   const [blockTrigger, setBlockTrigger] = useState('');
   const [blockContent, setBlockContent] = useState('');
-  const [blockCategory, setBlockCategory] = useState('general');
+  const [blockCategory, setBlockCategory] = useState('personal');
   const [blockSearch, setBlockSearch] = useState('');
   const [blockCategoryFilter, setBlockCategoryFilter] = useState('all');
   const [copiedBlockId, setCopiedBlockId] = useState<string | null>(null);
@@ -431,6 +431,29 @@ export default function Dashboard() {
           const cached = localStorage.getItem(`cuboidal_snippets_${user.id}`);
           if (cached) {
             setUserBlocks(JSON.parse(cached));
+          } else {
+            const defaults: UserBlock[] = [
+              {
+                id: 'block_default_1',
+                user_id: user.id,
+                trigger: 'cuboidal intro',
+                content: 'Cuboidal is a universal text to speech app that just works perfect across all your windows apps.',
+                category: 'work',
+                usage_count: 0,
+                created_at: new Date().toISOString()
+              },
+              {
+                id: 'block_default_2',
+                user_id: user.id,
+                trigger: 'rahul',
+                content: 'copying to rahul. He will take forward the convo.',
+                category: 'personal',
+                usage_count: 0,
+                created_at: new Date().toISOString()
+              }
+            ];
+            setUserBlocks(defaults);
+            syncBlocksToLocalStorage(defaults);
           }
         }
       } catch (err) {
@@ -616,7 +639,7 @@ export default function Dashboard() {
     setTimeout(() => setCopiedBlockId(null), 1500);
   };
 
-  const openAddBlockModal = (initialTrigger = '', initialContent = '', initialCat = 'general') => {
+  const openAddBlockModal = (initialTrigger = '', initialContent = '', initialCat = 'personal') => {
     setEditingBlock(null);
     setBlockTrigger(initialTrigger);
     setBlockContent(initialContent);
@@ -637,7 +660,7 @@ export default function Dashboard() {
     setEditingBlock(null);
     setBlockTrigger('');
     setBlockContent('');
-    setBlockCategory('general');
+    setBlockCategory('personal');
   };
 
   // Sign out handler
@@ -1161,149 +1184,138 @@ export default function Dashboard() {
         {/* VIEW 1.5: BLOCKS / SNIPPETS TAB (PHASE 4)                      */}
         {/* ============================================================== */}
         {activeTab === 'blocks' && (
-          <div className="flex-1 p-6 sm:p-8 overflow-y-auto space-y-6">
+          <div className="flex-1 p-6 sm:p-10 overflow-y-auto space-y-6">
             
-            {/* Header: Title + Create Button */}
+            {/* Header: Title + Add Button */}
             <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl sm:text-3xl font-bold font-inter text-[#0d0d0d] tracking-tight">
-                  Voice Blocks & Snippets
-                </h1>
-                <p className="text-xs sm:text-sm font-afacad text-[#71717a] mt-1">
-                  Say a cue like <code className="px-1.5 py-0.5 rounded bg-neutral-100 text-[#6d1f93] font-semibold text-xs">office address</code> or <code className="px-1.5 py-0.5 rounded bg-neutral-100 text-[#6d1f93] font-semibold text-xs">calendly link</code> to instantly expand multi-line text at your cursor.
-                </p>
-              </div>
+              <h1 className="text-2xl sm:text-3xl font-semibold font-inter text-[#0d0d0d] tracking-tight">
+                Blocks
+              </h1>
               <button
                 onClick={() => openAddBlockModal()}
-                className="px-5 py-2 rounded-[10px] bg-[#0d0d0d] text-white text-xs font-semibold hover:bg-neutral-800 active:scale-95 transition-all shadow-xs cursor-pointer flex items-center gap-1.5 shrink-0"
+                className="px-6 py-2 rounded-xl bg-black text-white text-xs sm:text-sm font-semibold hover:bg-neutral-800 active:scale-95 transition-all shadow-xs cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Create Block</span>
+                Add
               </button>
             </div>
 
-            {/* Hero Banner: Fast-Path Explanation & Starter Templates */}
-            <div className="rounded-[20px] p-6 bg-gradient-to-br from-[#1a1a1a] to-[#0d0d0d] text-white shadow-xs border border-neutral-800 space-y-4">
-              <div className="max-w-xl">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-white text-[11px] font-medium backdrop-blur-xs mb-2">
-                  <Zap className="w-3 h-3 text-amber-400" />
-                  <span>Sub-30ms Instant Injection Bypass</span>
-                </div>
-                <h2 className="text-lg sm:text-xl font-bold font-inter">
-                  Zero LLM lag. Zero token cost. 100% word-for-word accuracy.
-                </h2>
-                <p className="text-xs font-afacad text-neutral-300 mt-1 leading-relaxed">
-                  Standalone spoken cues completely bypass the LLM and paste directly via your local cache in under 30 milliseconds.
-                </p>
-              </div>
-
-              {/* Starter Quick-Add Pills */}
-              <div className="pt-2 border-t border-white/10 flex flex-wrap items-center gap-2">
-                <span className="text-[11px] text-neutral-400 mr-1">One-click starter blocks:</span>
-                {[
-                  { trigger: 'office address', content: '123 MG Road, Bengaluru, Karnataka, 560001', cat: 'work' },
-                  { trigger: 'calendly link', content: 'https://calendly.com/your-name/30min', cat: 'work' },
-                  { trigger: 'meeting follow-up', content: 'Hi team, thanks for joining today! Here are the action items we agreed upon:', cat: 'email' },
-                  { trigger: 'bug report', content: '### Bug Summary:\n- Steps to reproduce:\n- Expected behavior:\n- Actual behavior:', cat: 'code' },
-                ].map((template) => (
+            {/* Category Filter Tabs with Horizontal Underline & Rule */}
+            <div className="border-b border-[#e5e5e5] pt-1">
+              <div className="flex items-center gap-6">
+                {(['all', 'personal', 'work'] as const).map((tab) => (
                   <button
-                    key={template.trigger}
-                    onClick={() => openAddBlockModal(template.trigger, template.content, template.cat)}
-                    className="px-3 py-1 bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-medium rounded-[8px] active:scale-95 transition-all cursor-pointer flex items-center gap-1"
-                  >
-                    <span>+ {template.trigger}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Search & Category Filter Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              {/* Category Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                {['all', 'general', 'work', 'email', 'code'].map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setBlockCategoryFilter(cat)}
-                    className={`px-3 py-1.5 rounded-[8px] text-xs font-medium capitalize transition-all cursor-pointer ${
-                      blockCategoryFilter === cat
-                        ? 'bg-[#0d0d0d] text-white shadow-xs'
-                        : 'bg-white border border-[#e4e4e7] text-[#71717a] hover:text-[#0d0d0d]'
+                    key={tab}
+                    onClick={() => setBlockCategoryFilter(tab)}
+                    className={`pb-2.5 text-sm font-medium capitalize transition-all cursor-pointer relative ${
+                      blockCategoryFilter === tab
+                        ? 'text-black font-semibold after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[2px] after:bg-black'
+                        : 'text-neutral-500 hover:text-black'
                     }`}
                   >
-                    {cat}
+                    {tab === 'all' ? 'All' : tab === 'personal' ? 'Personal' : 'Work'}
                   </button>
                 ))}
               </div>
-
-              {/* Search input */}
-              <input
-                type="text"
-                value={blockSearch}
-                onChange={(e) => setBlockSearch(e.target.value)}
-                placeholder="Search blocks by trigger or text..."
-                className="px-3.5 py-1.5 rounded-[10px] border border-[#e4e4e7] bg-white text-xs text-[#0d0d0d] placeholder:text-[#a1a1aa] focus:outline-none focus:ring-2 focus:ring-[#0d0d0d]/10 w-full sm:w-64"
-              />
             </div>
 
-            {/* Blocks Card Grid */}
+            {/* Hero Banner: Black Card with Visual Block Demo Flow */}
+            <div className="rounded-[24px] bg-[#141414] text-white p-7 sm:p-9 shadow-md relative overflow-hidden">
+              {/* Headline */}
+              <h2 className="text-2xl sm:text-3xl font-normal tracking-tight text-white mb-2">
+                Don’t speak everything <span className="font-editorial italic font-normal text-white">everytime</span>
+              </h2>
+
+              {/* Subtitle */}
+              <p className="text-xs sm:text-sm text-neutral-300 font-afacad leading-relaxed max-w-xl mb-7">
+                Give cuboidal a nick name for everything you have to speak regularly - <span className="text-neutral-400">emails, links, addresses, anything.</span> Set it once, never type it again!
+              </p>
+
+              {/* Visual Block Example Flow */}
+              <div className="space-y-3.5 max-w-2xl">
+                {/* Row 1 */}
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="px-4 py-2 rounded-xl bg-white text-black text-xs font-semibold shadow-xs">
+                    My Email
+                  </div>
+                  <span className="text-white text-sm font-medium">→</span>
+                  <div className="px-4 py-2 rounded-xl bg-white text-black text-xs font-mono shadow-xs">
+                    jhon@example.com
+                  </div>
+                </div>
+
+                {/* Row 2 */}
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="px-4 py-2 rounded-xl bg-white text-black text-xs font-semibold shadow-xs">
+                    Office Address
+                  </div>
+                  <span className="text-white text-sm font-medium">→</span>
+                  <div className="px-4 py-2 rounded-xl bg-white text-black text-xs font-mono shadow-xs">
+                    San Francisco, CA 94107, United States
+                  </div>
+                </div>
+
+                {/* Row 3 */}
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="px-4 py-2 rounded-xl bg-white text-black text-xs font-semibold shadow-xs">
+                    LinkedIn Account URL
+                  </div>
+                  <span className="text-white text-sm font-medium">→</span>
+                  <div className="px-4 py-2 rounded-xl bg-white text-black text-xs font-mono shadow-xs">
+                    https://linkedin.com/in/xyz
+                  </div>
+                </div>
+              </div>
+
+              {/* Green Action Button */}
+              <button
+                onClick={() => openAddBlockModal()}
+                className="mt-8 px-6 py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white text-xs sm:text-sm font-semibold transition-all shadow-sm active:scale-95 cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <span>Create your block</span>
+              </button>
+            </div>
+
+            {/* Existing Blocks List Container */}
             {(() => {
               const filtered = userBlocks.filter((b) => {
-                const matchesCat = blockCategoryFilter === 'all' || (b.category || 'general').toLowerCase() === blockCategoryFilter;
-                const matchesSearch = !blockSearch || 
-                  b.trigger.toLowerCase().includes(blockSearch.toLowerCase()) || 
-                  b.content.toLowerCase().includes(blockSearch.toLowerCase());
-                return matchesCat && matchesSearch;
+                if (blockCategoryFilter === 'all') return true;
+                const cat = (b.category || 'personal').toLowerCase();
+                if (blockCategoryFilter === 'personal') {
+                  return cat === 'personal' || cat === 'general';
+                }
+                return cat === blockCategoryFilter;
               });
 
-              if (filtered.length === 0) {
-                return (
-                  <div className="border border-[#e4e4e7] rounded-[20px] p-10 text-center bg-white shadow-xs">
-                    <p className="text-sm font-afacad text-[#71717a]">
-                      {userBlocks.length === 0 
-                        ? 'No blocks created yet. Click "Create Block" or choose one of the one-click templates above!' 
-                        : 'No blocks match your search or filter.'}
-                    </p>
-                  </div>
-                );
-              }
-
               return (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {filtered.map((block) => (
-                    <div
-                      key={block.id}
-                      className="group border border-[#e4e4e7] bg-white rounded-[16px] p-4.5 flex flex-col justify-between shadow-xs hover:border-neutral-400 transition-all"
-                    >
-                      <div>
-                        {/* Top: Trigger Pill & Category */}
-                        <div className="flex items-center justify-between gap-2 mb-2.5">
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-neutral-100 border border-neutral-200 text-[#0d0d0d] text-xs font-semibold">
-                            <span>🎙️</span>
-                            <span>"{block.trigger}"</span>
-                          </div>
-                          <span className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-50 text-[#71717a] border border-neutral-200">
-                            {block.category || 'general'}
+                <div className="border border-[#e5e5e5] rounded-2xl bg-neutral-50/50 overflow-hidden divide-y divide-[#e5e5e5] shadow-xs">
+                  {filtered.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-neutral-400 font-afacad">
+                      No blocks found in this category. Click "Add" or "Create your block" to add your first snippet!
+                    </div>
+                  ) : (
+                    filtered.map((block) => (
+                      <div
+                        key={block.id}
+                        className="group px-5 py-3.5 flex items-center justify-between hover:bg-neutral-100/70 transition-colors"
+                      >
+                        <div className="flex items-center min-w-0 mr-4">
+                          <span className="font-semibold text-neutral-800 text-xs sm:text-sm shrink-0">
+                            {block.trigger}
+                          </span>
+                          <span className="text-neutral-400 mx-2 text-xs sm:text-sm shrink-0">
+                            →
+                          </span>
+                          <span className="text-neutral-600 text-xs sm:text-sm truncate">
+                            {block.content}
                           </span>
                         </div>
 
-                        {/* Middle: Expanded Content Preview */}
-                        <p className="text-xs font-inter text-[#3f3f46] whitespace-pre-wrap leading-relaxed line-clamp-4 bg-neutral-50/60 p-3 rounded-[10px] border border-neutral-100 font-mono text-[11px]">
-                          {block.content}
-                        </p>
-                      </div>
-
-                      {/* Bottom Actions */}
-                      <div className="mt-3.5 pt-3 border-t border-[#f4f4f5] flex items-center justify-between">
-                        <span className="text-[10px] text-[#a1a1aa] font-medium">
-                          {block.usage_count > 0 ? `Used ${block.usage_count} times` : 'Ready to use'}
-                        </span>
-
-                        <div className="flex items-center gap-1">
+                        {/* Action buttons on hover */}
+                        <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 shrink-0">
                           <button
                             onClick={() => handleCopyBlock(block.content, block.id)}
                             title="Copy snippet"
-                            className="p-1.5 text-[#71717a] hover:text-[#0d0d0d] hover:bg-neutral-100 rounded-[6px] transition-colors cursor-pointer"
+                            className="p-1.5 text-neutral-500 hover:text-black hover:bg-neutral-200/60 rounded-lg transition-colors cursor-pointer"
                           >
                             {copiedBlockId === block.id ? (
                               <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -1314,21 +1326,21 @@ export default function Dashboard() {
                           <button
                             onClick={() => openEditBlockModal(block)}
                             title="Edit"
-                            className="p-1.5 text-[#71717a] hover:text-[#0d0d0d] hover:bg-neutral-100 rounded-[6px] transition-colors cursor-pointer"
+                            className="p-1.5 text-neutral-500 hover:text-black hover:bg-neutral-200/60 rounded-lg transition-colors cursor-pointer"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => handleDeleteBlock(block.id)}
                             title="Delete"
-                            className="p-1.5 text-[#71717a] hover:text-rose-600 hover:bg-rose-50 rounded-[6px] transition-colors cursor-pointer"
+                            className="p-1.5 text-neutral-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               );
             })()}
@@ -1733,11 +1745,8 @@ Karnataka, India"
                   onChange={(e) => setBlockCategory(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-[10px] border border-[#e4e4e7] text-xs text-[#0d0d0d] bg-white focus:outline-none focus:ring-2 focus:ring-[#0d0d0d]/10"
                 >
-                  <option value="general">General</option>
-                  <option value="work">Work</option>
-                  <option value="email">Email</option>
-                  <option value="code">Code</option>
                   <option value="personal">Personal</option>
+                  <option value="work">Work</option>
                 </select>
               </div>
 
