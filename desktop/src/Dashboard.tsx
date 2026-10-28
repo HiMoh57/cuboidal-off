@@ -420,40 +420,21 @@ export default function Dashboard() {
 
         if (!error && data) {
           setUserBlocks(data as UserBlock[]);
-          const map: Record<string, string> = {};
-          data.forEach((b: any) => {
-            if (b.trigger && b.content) {
-              map[b.trigger.toLowerCase().trim()] = b.content.trim();
-            }
-          });
-          localStorage.setItem('cuboidal_custom_snippets', JSON.stringify(map));
-        } else {
+          syncBlocksToLocalStorage(data as UserBlock[]);
+        } else if (error) {
+          console.warn('[Cuboidal Blocks] Supabase fetch error:', error);
           const cached = localStorage.getItem(`cuboidal_snippets_${user.id}`);
           if (cached) {
-            setUserBlocks(JSON.parse(cached));
+            try {
+              const parsed: UserBlock[] = JSON.parse(cached);
+              // Filter out any stale mock blocks if previously stored
+              const realBlocks = parsed.filter(b => !b.id.startsWith('block_default'));
+              setUserBlocks(realBlocks);
+            } catch {
+              setUserBlocks([]);
+            }
           } else {
-            const defaults: UserBlock[] = [
-              {
-                id: 'block_default_1',
-                user_id: user.id,
-                trigger: 'cuboidal intro',
-                content: 'Cuboidal is a universal text to speech app that just works perfect across all your windows apps.',
-                category: 'work',
-                usage_count: 0,
-                created_at: new Date().toISOString()
-              },
-              {
-                id: 'block_default_2',
-                user_id: user.id,
-                trigger: 'rahul',
-                content: 'copying to rahul. He will take forward the convo.',
-                category: 'personal',
-                usage_count: 0,
-                created_at: new Date().toISOString()
-              }
-            ];
-            setUserBlocks(defaults);
-            syncBlocksToLocalStorage(defaults);
+            setUserBlocks([]);
           }
         }
       } catch (err) {
