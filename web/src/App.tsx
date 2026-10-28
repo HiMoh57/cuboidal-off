@@ -8,10 +8,12 @@ import {
   ArrowRight, 
   X,
   Send,
-  ShieldCheck
+  ShieldCheck,
+  Mic
 } from 'lucide-react';
 import PrivacyPolicy from './PrivacyPolicy';
 import TermsOfService from './TermsOfService';
+import VoicePlayground from './components/VoicePlayground';
 
 const DOWNLOAD_EXE_URL = 'https://github.com/HiMoh57/cuboidal-releases/releases/download/v1.0.5/Cuboidal-Setup-1.0.5.exe';
 
@@ -314,14 +316,24 @@ export default function App() {
             Your voice, your language, your words. Dictate anywhere and edit any text with a simple voice command.
           </p>
 
-          <a
-            href={DOWNLOAD_EXE_URL}
-            onClick={() => handleDownloadClick('hero')}
-            className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-ink/95 hover:bg-black text-parchment border border-ash/80 hover:border-stone transition-all duration-200 shadow-2xl hover:scale-[1.03] active:scale-[0.98] group"
-          >
-            <WindowsIcon className="w-4 h-4 fill-current text-parchment/90 group-hover:text-parchment" />
-            <span className="font-inter font-semibold text-sm">Download for Windows</span>
-          </a>
+          <div className="flex flex-col sm:flex-row items-center gap-3.5">
+            <a
+              href={DOWNLOAD_EXE_URL}
+              onClick={() => handleDownloadClick('hero')}
+              className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-ink/95 hover:bg-black text-parchment border border-ash/80 hover:border-stone transition-all duration-200 shadow-2xl hover:scale-[1.03] active:scale-[0.98] group"
+            >
+              <WindowsIcon className="w-4 h-4 fill-current text-parchment/90 group-hover:text-parchment" />
+              <span className="font-inter font-semibold text-sm">Download for Windows</span>
+            </a>
+
+            <a
+              href="#try-cuboidal"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-parchment/15 hover:bg-parchment/25 backdrop-blur-md text-parchment border border-stone/40 hover:border-stone/70 transition-all duration-200 text-sm font-inter font-medium hover:scale-[1.02] active:scale-[0.98]"
+            >
+              <Mic className="w-4 h-4 text-ember" />
+              <span>Try in Browser</span>
+            </a>
+          </div>
         </div>
       </section>
 
@@ -529,6 +541,11 @@ export default function App() {
 
           </div>
         </section>
+
+        {/* =====================================================================
+            INTERACTIVE REAL-ENGINE WEB VOICE PLAYGROUND
+            ===================================================================== */}
+        <VoicePlayground />
 
         {/* ---------------------------------------------------------------------
             SECTION C: PRICING CARDS (Starter vs Pro)
