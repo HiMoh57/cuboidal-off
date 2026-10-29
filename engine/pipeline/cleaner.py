@@ -4,18 +4,12 @@ from typing import List
 # Common English & Indic vocal fillers and hesitation sounds
 # Word-boundary patterns to avoid stripping sub-words (e.g. 'summer', 'hammer', 'era')
 FILLER_PATTERNS: List[re.Pattern] = [
-    # Vocal hesitations & acoustic sounds (um, uh, er, ah, hmm, mm-hmm)
-    re.compile(r'\b(?:u+m+h*|u+h+|e+r+h*|a+h+|h+m+|m+m+h*)\b', re.IGNORECASE),
-    
-    # Conversational turn-initial padding (isolated with comma or pause)
-    re.compile(r'(?:^|(?<=[.,!?]))\s*(?:yeah|yea|yep|yup|haan|hanji)\s*[,]?\s*', re.IGNORECASE),
-    
-    # Indic conversational crutches at clause boundaries
+    re.compile(r'\b(?:u+m+h*|u+h+|e+r+h*|a+h+|h+m+)\b', re.IGNORECASE),
     re.compile(r'\b(?:matlab|yaani|yani)\b(?=\s*[,.]|\s+[a-z])', re.IGNORECASE),
 ]
 
-# Stutter / duplicate consecutive identical words (e.g. "I I", "the the", "ki ki", "word, word")
-STUTTER_PATTERN = re.compile(r'\b([a-zA-Z\u0900-\u0D7F]+)[\s,]+\1\b', re.IGNORECASE)
+# Stutter / duplicate consecutive identical words (e.g. "I I", "the the", "ki ki")
+STUTTER_PATTERN = re.compile(r'\b([a-zA-Z\u0900-\u0D7F]+)\s+\1\b', re.IGNORECASE)
 
 # Multiple spaces or awkward punctuation cleanup
 MULTI_SPACE_PATTERN = re.compile(r'[ \t]+')
@@ -40,7 +34,7 @@ def clean_disfluencies(raw_text: str) -> str:
     for pattern in FILLER_PATTERNS:
         cleaned = pattern.sub('', cleaned)
 
-    # 2. Deduplicate stutters (run twice for triple repetitions like "I I I" or "ki, ki")
+    # 2. Deduplicate stutters (run twice for triple repetitions like "I I I")
     cleaned = STUTTER_PATTERN.sub(r'\1', cleaned)
     cleaned = STUTTER_PATTERN.sub(r'\1', cleaned)
 

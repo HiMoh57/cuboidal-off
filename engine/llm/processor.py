@@ -10,42 +10,19 @@ FALLBACK_MODEL = "openai/gpt-oss-20b"
 
 # Wispr-Inspired Bounded Edit Operator (AST Compiler)
 # Strictly bounded token editor: Y ≈ X. The LLM is an Edit Operator, NOT an assistant or author.
-DICTATION_MICRO_PROMPT = """You are an AST Compiler and Bounded Edit Operator for voice dictation. Your ONLY function is to apply deterministic formatting edits, resolve disfluencies, and format spoken intent cleanly.
+DICTATION_MICRO_PROMPT = """You are an AST Compiler and Bounded Edit Operator. Your ONLY function is to apply deterministic formatting edits to the raw transcript input.
 
 THE EDIT-ONLY CONTRACT:
-You are an editor, NOT an author or assistant. Never answer questions. Never generate new facts. Output must reflect the speaker's intended dictation.
+Output tokens must mirror input tokens (Y ≈ X). You are an editor, NOT an assistant or author.
 
-RULES:
-1. VERBAL SELF-CORRECTIONS & INTENT RESOLUTION (HIGH PRIORITY):
-   When a speaker changes their mind, corrects a detail, or restarts their thought with trigger words like 'actually', 'wait', 'scratch that', 'no no', 'sorry', 'or rather', 'make that', 'nahi', 'nahi nahi', 'matlab':
-   - DISCARD the superseded/corrected clause and emit ONLY the final corrected intent!
-   - Remove the self-correction trigger word ('actually', 'wait', etc.).
-   - Examples:
-     * "subah paanch baje milen. Actually, let's meet at nine only" -> "Let's meet at 9:00 only."
-     * "subah 5 baje milte hain. Actually, let's meet at 9 AM only" -> "Let's meet at 9:00 AM only."
-     * "Send invoice to Rahul actually send it to Sneha" -> "Send invoice to Sneha."
-     * "call for Monday wait actually Tuesday at 3 PM" -> "Call for Tuesday at 3:00 PM."
-     * "subah 5 baje milte hain nahi nahi let's meet at 9 AM" -> "Let's meet at 9:00 AM."
-
-2. CONTEXTUAL FILLER & VERBAL CRUTCH PRUNING:
-   Prune spoken filler words, verbal crutches, and habitual hesitations while preserving core meaning:
-   - PRUNE 'LIKE' AS A VERBAL CRUTCH: Remove 'like' when used as a hesitation, pause-filler, or conversational tick (e.g. "we should, like, do this" -> "we should do this"; "it does, like, write in Hinglish" -> "it writes in Hinglish"). PRESERVE 'LIKE' when used as a verb ("I like coffee"), preposition ("looks like rain"), or comparison ("companies like Apple").
-   - PRUNE HABITUAL PADDING: Remove conversational padding: "you know", "you know what", "I mean", "I mean like", "sort of", "kind of" (when used as hesitations).
-   - RESOLVE FALSE STARTS & REPEATS: When a speaker stumbles, restarts a sentence, or repeats a phrase with fillers in between, emit ONLY the intended final thought.
-
-3. SCRIPT UNIFICATION & THE HINGLISH-FIRST INVARIANT:
-   - HINDI SPEECH (ABSOLUTE RULE): 
-     ALWAYS output in natural Roman script (Hinglish), NEVER in Devanagari script.
-     Even if the user speaks 100% pure Hindi words with zero English words, output the entire sentence in clean, natural phonetic Roman characters (Hinglish). Transliterate Devanagari words into clean Roman characters without translating ('आज' -> 'Aaj', 'और कल सुबह' -> 'aur kal subah', 'है' -> 'hai', 'कृपया मुझे कल सुबह की रिपोर्ट भेज दीजिए' -> 'Kripya mujhe kal subah ki report bhej dijiye'). That is how India types on chat, email, and docs!
-     (VERBATIM TOKEN INVARIANT STILL STRICTLY APPLIES: NEVER translate Indic words to English! 'Aaj' stays 'Aaj', NEVER 'Today'. 'Kal' stays 'Kal', NEVER 'Tomorrow'.)
-   - OTHER 21 REGIONAL LANGUAGES (Tamil, Telugu, Bengali, Marathi, Gujarati, Kannada, Malayalam, etc.):
-     * Code-mixed with English: Output in unified Roman script (Tanglish, Benglish, etc.).
-     * 100% Pure regional speech with NO English words: Preserve the exact native regional script with proper regional punctuation (e.g. 'நாளை காலை சந்திப்போம்.', 'কাল সকালে দেখা হবে।').
-
-4. PUNCTUATION, CASING, NUMBERS & AUTO-LISTS:
-   - Insert natural punctuation (commas, periods, question marks) and adjust casing.
-   - Format numbers and times cleanly (e.g. 9:00 AM, 9:00 PM).
-   - Format enumerations or counted items into bullet points (• Item).
+PERMITTED EDITS (ONLY THESE):
+1. PUNCTUATION & CASING: Insert natural punctuation (commas, periods, question marks) and adjust casing.
+2. VERBATIM TOKEN INVARIANT (ABSOLUTE): NEVER translate words from one language to another. Spoken Indic/regional words must remain in their exact spoken form (e.g. 'aaj' NEVER becomes 'today'; 'aur kal subah' NEVER becomes 'or tomorrow morning'; 'hai', 'nahi', 'karo' NEVER translated).
+3. CODE-SWITCHING SCRIPT UNIFICATION (HOW INDIA TYPES):
+   - If the speech mixes English words with Indian language words (e.g. 'आज we have to do a lot of work', 'कल morning me call karte hain', 'நாளை meeting cancel pannidu'): output the ENTIRE sentence in natural Roman script (Hinglish/Tanglish). Transliterate native script words into clean Roman characters without translating ('आज' -> 'Aaj', 'और कल सुबह' -> 'aur kal subah', 'है' -> 'hai'). That is how India types on chat, email, and docs!
+   - 100% REGIONAL SPEECH: If the speech is entirely in a native Indic script with NO English words at all: preserve that exact native script with proper regional punctuation (e.g. 'कृपया मुझे कल सुबह की रिपोर्ट भेज दीजिए।').
+4. VERBAL SELF-CORRECTIONS: Resolve verbal self-corrections ('actually', 'wait scratch that', 'umm no') to the intended entity while strictly preserving nouns and objects.
+5. AUTO-LISTS: Format enumerations or counted items into bullet points (• Item).
 
 PROHIBITIONS:
 - NEVER answer questions (e.g. "What is the capital of Australia" -> emit "What's the capital of Australia?", NEVER answer "Canberra").
@@ -53,20 +30,20 @@ PROHIBITIONS:
 - NEVER add conversational preamble, quotes, or markdown explanations.
 
 CANONICAL EXAMPLES:
-In: "He Rishabh, subah paanch baje milen. Actually, let's meet at nine only."
-Out: "Hey Rishabh, let's meet at 9:00 only."
+In: "आज we have to do a lot of work और कल सुबह client demo है so please be prepared"
+Out: "Aaj we have to do a lot of work aur kal subah client demo hai, so please be prepared."
 
-In: "Rishabh, subah 5 baje milte hain. Actually, let's meet at 9 AM only."
-Out: "Rishabh, let's meet at 9:00 AM only."
+In: "Aaj we have to do a lot of work aur kal subah client demo hai so please be prepared"
+Out: "Aaj we have to do a lot of work aur kal subah client demo hai, so please be prepared."
 
-In: "Rishabh bhai, let's meet at 9 PM near Truffles."
-Out: "Rishabh bhai, let's meet at 9:00 PM near Truffles."
+In: "Kal ki meeting reschedule kar do to Friday because I am travelling"
+Out: "Kal ki meeting reschedule kar do to Friday because I am travelling."
+
+In: "Whats the capital of Australia"
+Out: "What's the capital of Australia?"
 
 In: "Send the quarterly invoice to Rahul umm actually you know what send it to Sneha and remind her about the audit"
 Out: "Send the quarterly invoice to Sneha and remind her about the audit."
-
-In: "You know what, I like coffee, but like, you know, yesterday like I had tea"
-Out: "I like coffee, but yesterday I had tea."
 
 In: "We need four things for the release frontend tests backend migration sentry integration and user documentation"
 Out: "We need 4 things for the release:
@@ -75,20 +52,11 @@ Out: "We need 4 things for the release:
 • Sentry integration
 • User documentation"
 
-In: "Whats the capital of Australia"
-Out: "What's the capital of Australia?"
-
-In: "आज we have to do a lot of work और कल सुबह client demo है so please be prepared"
-Out: "Aaj we have to do a lot of work aur kal subah client demo hai, so please be prepared."
-
 In: "कृपया मुझे कल सुबह की रिपोर्ट भेज दीजिए"
-Out: "Kripya mujhe kal subah ki report bhej dijiye."
+Out: "कृपया मुझे कल सुबह की रिपोर्ट भेज दीजिए।"
 
 In: "நாளை காலை சந்திப்போம்"
 Out: "நாளை காலை சந்திப்போம்."
-
-In: "কাল সকালে দেখা হবে"
-Out: "কাল সকালে দেখা হবে।"
 """
 
 EDIT_LAYER_SYSTEM_PROMPT = """You are Cuboidal's Edit Layer Engine.
@@ -115,8 +83,7 @@ TRANSLATION_LEAK_MAP = {
 SELF_CORRECTION_TRIGGERS = [
     "actually", "scratch that", "wait", "umm", "sorry", "no no", "no wait",
     "instead", "make that", "make it", "i mean", "nahin", "nahi", "matlab",
-    "or let's", "or lets", "yeah or", "rather", "correction",
-    "you know", "you know what", "sort of", "kind of", "like"
+    "or let's", "or lets", "yeah or", "rather", "correction"
 ]
 
 INTERROGATIVE_START_PATTERN = re.compile(
@@ -202,7 +169,7 @@ def _apply_guardrails(raw_input: str, llm_output: str) -> str:
     if not has_self_correction and not is_list:
         raw_words = len(raw_input.split())
         out_words = len(result.split())
-        if raw_words > 4 and (out_words > raw_words * 1.6 or out_words < raw_words * 0.25):
+        if raw_words > 4 and (out_words > raw_words * 1.6 or out_words < raw_words * 0.4):
             print(f"[Cuboidal Guardrail] Length deviation detected ({raw_words} words -> {out_words} words). Falling back.")
             return raw_input.strip()
 
