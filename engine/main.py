@@ -13,7 +13,7 @@ from engine.config import settings
 from engine.speech.sarvam import transcribe_audio, SarvamRealtimeStream
 from engine.llm.processor import clean_dictation, transform_edit
 from engine.pipeline.cleaner import clean_disfluencies
-from engine.pipeline.context import match_vocabulary
+from engine.pipeline.context import match_vocabulary, match_and_substitute_vocabulary
 from engine.pipeline.macros import check_standalone_macro, expand_macros
 from engine.native.injector import inject_text, capture_selection
 from engine.db.supabase_logger import log_history, get_user_vocabulary, get_user_snippets
@@ -56,7 +56,7 @@ class TextProcessRequest(BaseModel):
 async def health():
     return {
         "status": "ok",
-        "version": "1.0.5",
+        "version": "1.0.8",
         "service": "Cuboidal Engine"
     }
 
@@ -168,12 +168,12 @@ async def handle_dictation(
             # Stage 1: Deterministic Disfluency Cleaner
             clean_text = clean_disfluencies(raw_text)
 
-            # Stage 2: Targeted Context & Vocabulary Matcher
-            matched_vocab = match_vocabulary(clean_text, vocab_list)
+            # Stage 2: Targeted Context & Fuzzy Vocabulary Matcher with Pre-substitution
+            clean_text, matched_vocab = match_and_substitute_vocabulary(clean_text, vocab_list)
 
-            # Stage 3: High-Speed Micro-Prompt LLM Formatter
+            # Stage 3: High-Speed Micro-Prompt LLM Formatter with Script Lock
             llm_start = time.time()
-            polished_text = await clean_dictation(clean_text, matched_vocabulary=matched_vocab)
+            polished_text = await clean_dictation(clean_text, matched_vocabulary=matched_vocab, language_code=target_lang)
             llm_duration_ms = int((time.time() - llm_start) * 1000)
 
             # Stage 4 (Path B): In-Line Snippet & Macro Assembly
@@ -301,8 +301,8 @@ async def handle_edit(
         # Stage 1: Clean disfluencies from spoken instruction
         clean_instruction = clean_disfluencies(instruction)
 
-        # Stage 2: Match vocabulary
-        matched_vocab = match_vocabulary(f"{selected_text} {clean_instruction}", vocab_list)
+        # Stage 2: Match & substitute vocabulary
+        clean_instruction, matched_vocab = match_and_substitute_vocabulary(clean_instruction, vocab_list)
 
         # Stage 3: LLM Edit Transformation
         llm_start = time.time()
@@ -475,8 +475,8 @@ async def websocket_dictate(websocket: WebSocket):
                         final_text = standalone_match
                     else:
                         cleaned = clean_disfluencies(raw_text)
-                        matched_vocab = match_vocabulary(cleaned, session_config["vocabulary"])
-                        polished = await clean_dictation(cleaned, matched_vocabulary=matched_vocab)
+                        cleaned, matched_vocab = match_and_substitute_vocabulary(cleaned, session_config["vocabulary"])
+                        polished = await clean_dictation(cleaned, matched_vocabulary=matched_vocab, language_code=session_config["language_code"])
                         final_text = expand_macros(polished, session_config["snippets"])
 
                     injected = inject_text(final_text)
