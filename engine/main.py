@@ -140,7 +140,9 @@ async def handle_dictation(
         check_audio_size(len(audio_bytes))
 
         # Target language defaults to 'unknown' to enable automatic 22-language detection
-        target_lang = language_code if language_code and language_code != "auto" else "unknown"
+        # Server-side safety: Legacy desktop builds sent a hardcoded "hi-IN" by default.
+        # We map "hi-IN" to "unknown" so Sarvam accurately auto-detects English, Marathi, Kannada, Tamil, Hindi, etc.
+        target_lang = language_code if language_code and language_code not in ("auto", "unknown", "hi-IN") else "unknown"
 
         stt_start = time.time()
         raw_text, detected_lang = await transcribe_audio(
@@ -280,7 +282,9 @@ async def handle_edit(
         audio_bytes = await audio.read()
         check_audio_size(len(audio_bytes))
 
-        target_lang = language_code if language_code and language_code != "auto" else "unknown"
+        # Server-side safety: Legacy desktop builds sent a hardcoded "hi-IN" by default.
+        # We map "hi-IN" to "unknown" so Sarvam accurately auto-detects English, Marathi, Kannada, Tamil, Hindi, etc.
+        target_lang = language_code if language_code and language_code not in ("auto", "unknown", "hi-IN") else "unknown"
 
         stt_start = time.time()
         instruction, detected_lang = await transcribe_audio(

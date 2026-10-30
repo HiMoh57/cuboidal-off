@@ -282,7 +282,11 @@ export default function App() {
 
       // Attach language preference (defaults to 'unknown' for full 22-language auto-detection)
       try {
-        const preferredLang = localStorage.getItem('cuboidal_preferred_language') || 'unknown';
+        let preferredLang = localStorage.getItem('cuboidal_preferred_language') || 'unknown';
+        if (preferredLang === 'hi-IN') {
+          preferredLang = 'unknown';
+          localStorage.setItem('cuboidal_preferred_language', 'unknown');
+        }
         formData.append("language_code", preferredLang);
       } catch (e) {
         formData.append("language_code", "unknown");
