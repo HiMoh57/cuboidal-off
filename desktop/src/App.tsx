@@ -280,12 +280,12 @@ export default function App() {
         // Continue gracefully
       }
 
-      // Attach language preference (anchors to hi-IN by default to prevent Sarvam from auto-translating code-mixing)
+      // Attach language preference (defaults to 'unknown' for full 22-language auto-detection)
       try {
-        const preferredLang = localStorage.getItem('cuboidal_preferred_language') || 'hi-IN';
+        const preferredLang = localStorage.getItem('cuboidal_preferred_language') || 'unknown';
         formData.append("language_code", preferredLang);
       } catch (e) {
-        formData.append("language_code", "hi-IN");
+        formData.append("language_code", "unknown");
       }
 
       const CLOUD_URL = AZURE_CLOUD_URL;

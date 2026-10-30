@@ -5,7 +5,7 @@ import base64
 import asyncio
 import subprocess
 import shutil
-from typing import Optional, Dict, Any, AsyncGenerator, List
+from typing import Tuple, Optional, Dict, Any, AsyncGenerator, List
 import httpx
 from websockets.asyncio.client import connect as ws_connect
 from engine.config import settings
@@ -187,13 +187,14 @@ async def _transcribe_single_clip(
     filename: str = "audio.webm",
     model: str = "saaras:v4",
     mode: str = "codemix",
-    language_code: str = "hi-IN"
-) -> str:
+    language_code: str = "unknown"
+) -> Tuple[str, str]:
     """Internal helper to transcribe a single audio clip (<= 30s) via Sarvam REST STT."""
     if not settings.SARVAM_API_KEY or not settings.SARVAM_API_KEY.strip():
         raise ValueError("SARVAM_API_KEY is not set. Please set it in cuboidal/engine/.env")
 
-    effective_lang = language_code if language_code and language_code != "unknown" else "hi-IN"
+    # When language_code is 'unknown' or empty, Sarvam auto-detects across all 23 languages
+    effective_lang = language_code if language_code and language_code != "auto" else "unknown"
 
     headers = {
         "api-subscription-key": settings.SARVAM_API_KEY.strip()
@@ -227,8 +228,9 @@ async def _transcribe_single_clip(
             raise RuntimeError(f"Sarvam STT failed ({response.status_code}): {error_detail}")
 
         result = response.json()
-        transcript = result.get("transcript") or result.get("text") or ""
-        return transcript.strip()
+        transcript = (result.get("transcript") or result.get("text") or "").strip()
+        detected_lang = result.get("language_code") or effective_lang
+        return transcript, detected_lang
 
 
 async def transcribe_audio(
@@ -236,18 +238,19 @@ async def transcribe_audio(
     filename: str = "audio.webm",
     model: str = "saaras:v4",
     mode: str = "codemix",
-    language_code: str = "hi-IN"
-) -> str:
+    language_code: str = "unknown"
+) -> Tuple[str, str]:
     """
     Transcribes audio using Sarvam AI's Saaras:v4 model with pause-aware audio segmentation.
     - If audio <= 25s: Direct fast-path to Sarvam REST STT.
     - If audio > 25s: Slices audio at natural pauses into <= 24s chunks and transcribes in parallel.
-    - Language code defaults to 'hi-IN' to prevent auto-translation of code-mixed Indic speech.
+    - Language code defaults to 'unknown' to enable automatic language detection across all 22 scheduled Indian languages + English.
+    Returns: (transcript: str, detected_language: str)
     """
     if not settings.SARVAM_API_KEY or not settings.SARVAM_API_KEY.strip():
         raise ValueError("SARVAM_API_KEY is not set. Please set it in cuboidal/engine/.env")
 
-    effective_lang = language_code if language_code and language_code != "unknown" else "hi-IN"
+    effective_lang = language_code if language_code and language_code != "auto" else "unknown"
 
     # Audio Segmentation Path
     if HAS_AUDIO_SEGMENTATION:
@@ -270,7 +273,7 @@ async def transcribe_audio(
                 chunks = split_audio_into_chunks(audio_segment, min_chunk_ms=16000, max_chunk_ms=24000)
                 print(f"[Cuboidal Audio] Clip duration {duration_ms/1000.0:.1f}s > 25s limit. Split into {len(chunks)} pause-aware chunks.")
 
-                async def process_chunk(chunk_segment: "AudioSegment", idx: int) -> str:
+                async def process_chunk(chunk_segment: "AudioSegment", idx: int) -> Tuple[str, str]:
                     wav_io = io.BytesIO()
                     chunk_segment.set_frame_rate(16000).set_channels(1).export(wav_io, format="wav")
                     return await _transcribe_single_clip(
@@ -281,12 +284,18 @@ async def transcribe_audio(
                         language_code=effective_lang
                     )
 
-                chunk_transcripts = await asyncio.gather(*[
+                chunk_results = await asyncio.gather(*[
                     process_chunk(chunk, i) for i, chunk in enumerate(chunks)
                 ])
 
-                combined_transcript = " ".join(t.strip() for t in chunk_transcripts if t.strip())
-                return combined_transcript.strip()
+                combined_transcript = " ".join(t[0].strip() for t in chunk_results if t[0].strip())
+                detected_lang = effective_lang
+                for _, chunk_lang in chunk_results:
+                    if chunk_lang and chunk_lang != "unknown":
+                        detected_lang = chunk_lang
+                        break
+
+                return combined_transcript.strip(), detected_lang
 
         except Exception as seg_err:
             print(f"[Cuboidal Audio] Audio segmentation error: {seg_err}")

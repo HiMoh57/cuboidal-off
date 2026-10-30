@@ -139,17 +139,17 @@ async def handle_dictation(
         audio_bytes = await audio.read()
         check_audio_size(len(audio_bytes))
 
-        # Anchor language_code to prevent auto-translation to English when code-mixing
-        target_lang = language_code if language_code and language_code != "unknown" else "hi-IN"
+        # Target language defaults to 'unknown' to enable automatic 22-language detection
+        target_lang = language_code if language_code and language_code != "auto" else "unknown"
 
         stt_start = time.time()
-        raw_text = await transcribe_audio(
+        raw_text, detected_lang = await transcribe_audio(
             audio_bytes, 
             filename=audio.filename or "recording.webm",
             language_code=target_lang
         )
         stt_duration_ms = int((time.time() - stt_start) * 1000)
-        print(f"[Cuboidal Pipeline] Acoustic STT Raw: '{raw_text}'")
+        print(f"[Cuboidal Pipeline] Acoustic STT Raw: '{raw_text}' (Detected Lang: {detected_lang})")
 
         if not raw_text or not raw_text.strip():
             return {
@@ -173,7 +173,7 @@ async def handle_dictation(
 
             # Stage 3: High-Speed Micro-Prompt LLM Formatter with Script Lock
             llm_start = time.time()
-            polished_text = await clean_dictation(clean_text, matched_vocabulary=matched_vocab, language_code=target_lang)
+            polished_text = await clean_dictation(clean_text, matched_vocabulary=matched_vocab, language_code=detected_lang)
             llm_duration_ms = int((time.time() - llm_start) * 1000)
 
             # Stage 4 (Path B): In-Line Snippet & Macro Assembly
@@ -280,10 +280,10 @@ async def handle_edit(
         audio_bytes = await audio.read()
         check_audio_size(len(audio_bytes))
 
-        target_lang = language_code if language_code and language_code != "unknown" else "hi-IN"
+        target_lang = language_code if language_code and language_code != "auto" else "unknown"
 
         stt_start = time.time()
-        instruction = await transcribe_audio(
+        instruction, detected_lang = await transcribe_audio(
             audio_bytes, 
             filename=audio.filename or "recording.webm",
             language_code=target_lang
@@ -382,7 +382,7 @@ async def websocket_dictate(websocket: WebSocket):
         "user_id": None,
         "vocabulary": [],
         "snippets": {},
-        "language_code": "auto"
+        "language_code": "unknown"
     }
 
     async def forward_sarvam_events():
@@ -397,6 +397,7 @@ async def websocket_dictate(websocket: WebSocket):
                     })
                 elif event_type == "transcript.final":
                     final_raw_holder["text"] = event.get("text", "")
+                    final_raw_holder["language_code"] = event.get("language_code")
                     final_transcript_event.set()
                 elif event_type == "error":
                     final_raw_holder["error"] = event.get("message", "Sarvam streaming error")
@@ -420,7 +421,7 @@ async def websocket_dictate(websocket: WebSocket):
                 session_config["user_id"] = msg.get("user_id")
                 session_config["vocabulary"] = msg.get("vocabulary", [])
                 session_config["snippets"] = msg.get("snippets", {})
-                session_config["language_code"] = msg.get("language_code", "auto")
+                session_config["language_code"] = msg.get("language_code", "unknown")
 
                 sarvam_stream = SarvamRealtimeStream(
                     model="saaras:v4",
@@ -476,7 +477,8 @@ async def websocket_dictate(websocket: WebSocket):
                     else:
                         cleaned = clean_disfluencies(raw_text)
                         cleaned, matched_vocab = match_and_substitute_vocabulary(cleaned, session_config["vocabulary"])
-                        polished = await clean_dictation(cleaned, matched_vocabulary=matched_vocab, language_code=session_config["language_code"])
+                        effective_lang = final_raw_holder.get("language_code") or session_config["language_code"]
+                        polished = await clean_dictation(cleaned, matched_vocabulary=matched_vocab, language_code=effective_lang)
                         final_text = expand_macros(polished, session_config["snippets"])
 
                     injected = inject_text(final_text)
