@@ -210,7 +210,7 @@ export default function VoicePlayground() {
     try {
       const formData = new FormData();
       formData.append('audio', blob, 'web_playground.webm');
-      formData.append('language_code', 'hi-IN');
+      formData.append('language_code', 'unknown');
       formData.append('user_id', 'web_playground_visitor');
 
       const response = await fetch(ENGINE_DICTATE_URL, {
@@ -285,7 +285,7 @@ export default function VoicePlayground() {
           </h2>
 
           <p className="font-afacad text-base sm:text-lg text-driftwood leading-relaxed font-normal">
-            No installation required. Click the mic, speak naturally in Hinglish, English, or Hindi, and watch our real cloud pipeline format your speech into clean text.
+            No installation required. Click the mic, speak naturally in Hinglish, English, or any of 22 Indian languages, and watch our real cloud pipeline format your speech into clean text.
           </p>
         </div>
 
