@@ -15,7 +15,7 @@ import PrivacyPolicy from './PrivacyPolicy';
 import TermsOfService from './TermsOfService';
 import VoicePlayground from './components/VoicePlayground';
 
-const DOWNLOAD_EXE_URL = 'https://github.com/HiMoh57/cuboidal-releases/releases/download/v1.0.5/Cuboidal-Setup-1.0.5.exe';
+const DOWNLOAD_EXE_URL = 'https://github.com/HiMoh57/cuboidal-releases/releases/download/v1.0.8/Cuboidal-Setup-1.0.8.exe';
 
 // Cloud CDN URLs (Supabase Storage bucket: app-assets/web/) with automatic local fallbacks
 const CDN_HERO_BG = 'https://vugowambqcrfqevnoyhl.supabase.co/storage/v1/object/public/app-assets/web/hero_bg.webp';
@@ -144,10 +144,10 @@ export default function App() {
   const handleDownloadClick = (location: string) => {
     trackWebEvent('download_cta_clicked', {
       location,
-      version: '1.0.5',
+      version: '1.0.8',
       url: DOWNLOAD_EXE_URL,
     });
-    trackWebEvent('smartscreen_modal_viewed', { location, version: '1.0.5' });
+    trackWebEvent('smartscreen_modal_viewed', { location, version: '1.0.8' });
     setShowDownloadModal(true);
   };
 
